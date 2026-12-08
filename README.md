@@ -81,6 +81,30 @@ foot_note, pad, ask_reset, see, text)` flattens a `Tab`/`Section`/`Row`
 spec into the `View` — `Row::choice`/`Row::switch` constructors,
 `.help(title, text)` per row, `.flags(dim, pending)`.
 
+## Input devices and the foot buttons
+
+The look supports keyboard, mouse and gamepad through one flag:
+`View::pad` (the `pad` argument of `view::build`).
+
+- **`pad = false`** — keyboard/mouse column: foot keys draw as boxed text
+  (ENTER, SPACE, F, ESC, and "Q / E" on the tab strip's turn keys).
+- **`pad = true`** — gamepad column: single letters draw in a button ring
+  (A, B, X, Y), the tab turn keys become "LB" / "RB".
+
+The fork sets it from **whichever device produced the last menu input** —
+your input path already knows (pad state vs key state); keep a "last used"
+flag and pass it. Mouse clicks run the same actions as the keyboard, so
+they take the keyboard column — there is no third set of glyphs.
+
+The button *slots* are larp's semantic ones — `words.buttons` is
+`[(word, key); 5]` where the char picks the glyph: `'Y'` reset-all,
+`'X'` reset, `'T'` tab turn, `'A'` select, `'B'` back. The painter maps
+each to its per-device label. Forks can rename the *words* and drop or
+reorder entries only by replacing `Words` (it is plain data), but the
+key glyphs themselves assume larp's bindings — a fork whose menu binds
+different keys will show larp's names. If that matters, the honest fix
+is a small `Words`/painter change per fork, not a patch-level one.
+
 ## Applying to a fork
 
 1. **Overlay patch.** `git apply overlay-painted.patch` (or `patch -p1`)

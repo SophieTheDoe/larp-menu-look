@@ -66,23 +66,36 @@ fn tabs(state: &YourMenuState) -> Vec<Tab> {
 // 3. Build the View and offer it — one call. `view::build` flattens the
 //    spec into `Line`s and finds the picked row's help; fill `cursor` with
 //    your menu's row index (headings excluded).
+//
+//    THE INPUT DEVICE: `pad` below picks the foot buttons' labels — gamepad
+//    glyphs (A/B/X/Y, LB/RB, Q/E→LB/RB on the tab strip) vs keyboard names
+//    (ENTER/SPACE/F/ESC, Q/E). Set it from whichever device produced the
+//    last menu action: your input path already knows (pad state vs key
+//    state); remember the last one used and pass it here. Mouse clicks run
+//    the same actions as the keyboard, so they take the keyboard labels —
+//    there is no third column.
 // ---------------------------------------------------------------------------
+
+fn pad_used(state: &YourMenuState) -> bool {
+    let _ = state; // your fork's "last menu input came from a pad" flag
+    false
+}
 
 pub fn show_menu(state: &YourMenuState, cursor: usize) -> bool {
     let tabs = tabs(state);
     let v: View = view::build(
         "SETTINGS", // the look's title
         &tabs,
-        0,      // shown tab
-        cursor, // cursor row within the tab
-        &[],    // (label, current) options under the help — may be empty
-        None,   // Some(i) while picking from `options`
-        vec![], // notes: "warning\tplain help" per line
-        None,   // foot note, e.g. "takes effect at next start"
-        false,  // last input was a gamepad
-        false,  // the "reset the tab?" overlay is up
-        0,      // see-through 0..=100
-        1.0,    // text scale (1.0 = the 1080p reference)
+        0,               // shown tab
+        cursor,          // cursor row within the tab
+        &[],             // (label, current) options under the help — may be empty
+        None,            // Some(i) while picking from `options`
+        vec![],          // notes: "warning\tplain help" per line
+        None,            // foot note, e.g. "takes effect at next start"
+        pad_used(state), // last input was a gamepad (else keyboard/mouse)
+        false,           // the "reset the tab?" overlay is up
+        0,               // see-through 0..=100
+        1.0,             // text scale (1.0 = the 1080p reference)
     );
     if menu_look::show_if_active(&v) {
         return true; // painted look is up
