@@ -43,7 +43,7 @@
 //! `View` fields the fork supplies: `chinese`, `title`, `tabs`, `tab`,
 //! `lines`, `picked`, `help_title`/`help_text`, `options`, `choosing`,
 //! `notes`, `foot_note`, `pad`, `ask_reset`, `see`, `text`, `words`,
-//! `credit` (the author's line at the foot — `DEFAULT_CREDIT` unless the
+//! `credit` (the author's line at the top right — `DEFAULT_CREDIT` unless the
 //! fork replaces or clears it).
 
 pub mod layout;
