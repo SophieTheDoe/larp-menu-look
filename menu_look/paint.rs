@@ -1,165 +1,15 @@
-//! larp-look — the Larpcity/larp F10 settings menu's painted look, as a
-//! fork-agnostic module. Drop this file into a fork's `larp-hle` crate
-//! (e.g. `crates/larp-hle/src/settings/lookpaint.rs`, `mod lookpaint;` in
-//! `settings.rs` or `lib.rs`), give it a [`View`] built from the fork's own
-//! menu state, and call [`show`] — the picture is painted with GDI and
-//! blended over the game by `larp_gpu::overlay::show_painted`.
-//!
-//! Ported verbatim from larpcity/larp `crates/larp-hle/src/settings/look.rs`
-//! (GPL-3.0-or-later), keeping only what the painter needs: the `View`
-//! snapshot, the GDI `Canvas`, and `paint`. Everything that reads the
-//! title's settings, the menu's items, extra start options, sharing,
-//! console picking, i18n and mouse state stays on the fork's side — the
-//! fork fills a `View` and this file draws it. Forks may reorder rows,
-//! rename tabs or add their own rows freely: a `View` is just data.
-//!
-//! Requires the overlay's painted-picture path (`Painter`,
-//! `Content::Painted`, `overlay::show_painted`, the alpha `blend` pass) —
-//! see `overlay-painted.patch` in this package and README.md.
-//!
-//! `View` fields the fork supplies:
-//! - `chinese`: CJK text is being shown (font fallback + no uppercasing).
-//! - `title`, `tabs`, `tab`: the menu's name, its tab labels, the shown one.
-//! - `lines`: the shown tab's rows — `Line::Heading` section titles and
-//!   `Line::Row` entries (label, current value, all values for "n / m",
-//!   a switch or a choice control, dim = unavailable, pending = restart).
-//! - `picked`: index into `lines` of the cursor's row.
-//! - `help_title`/`help_text`: the right pane for the picked row.
-//! - `options`: `(label, current)` pairs listed under the help (may be empty).
-//! - `choosing`: while picking from `options`, which one the cursor is on.
-//! - `notes`: warning/help lines; a `\t` splits a pink warning from plain text.
-//! - `foot_note`: a note at the foot (e.g. "takes effect at next start").
-//! - `pad`: last input was a gamepad (button prompts vs key names).
-//! - `ask_reset`: show the "reset the tab?" overlay instead of the menu.
-//! - `see`: background see-through, 0 (solid) to 100 (invisible).
-//! - `text`: text scale (1.0 = the 1920x1080 reference's size).
-//! - `words`: the look's own labels (see [`Words`]).
+//! The GDI painter: a [`View`] becomes RGBA pixels for an output
+//! `width` x `height`. Ported verbatim from larpcity/larp
+//! `settings/look.rs`'s painting half; every colour comes from
+//! `super::theme::theme`, so the look is re-skinnable without edits here.
 
 use std::collections::HashMap;
 use std::ffi::c_void;
-use std::sync::Arc;
 
-// ------------------------------------------------------------- the view
+use super::theme::{Rgb, Theme};
+use super::view::{Control, Line, View};
 
-/// A row of a tab: a section heading or one setting.
-#[derive(Clone, Debug)]
-pub enum Line {
-    Heading(String),
-    Row {
-        label: String,
-        /// The value shown at the row's right.
-        value: String,
-        /// Every value the row can take, in order — the "n / m" count and
-        /// the value list under the help read it.
-        values: Vec<String>,
-        control: Control,
-        /// Drawn dimmed (unavailable / fixed by the environment).
-        dim: bool,
-        /// A pink dot marks it: the change waits for a restart.
-        pending: bool,
-    },
-}
-
-/// A row's control at the right of the list.
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Control {
-    /// Off or on, as a switch.
-    Switch(bool),
-    /// One of a list: the value, its place ("2 / 5") and both arrows.
-    Choice,
-}
-
-/// The look's own words, all supplied by the fork (localized or not).
-#[derive(Clone, Debug)]
-pub struct Words {
-    /// The heading over the `options` list (e.g. "OPTIONS").
-    pub options: String,
-    /// The five foot buttons, right to left: `(word, key)`.
-    /// Keys: 'Y' reset all, 'X' reset, 'T' switch tab, 'A' select, 'B' back.
-    pub buttons: [(String, char); 5],
-    /// The reset-confirmation overlay's words.
-    pub reset_title: String,
-    pub reset_text: String,
-    pub yes: String,
-    pub no: String,
-    /// The switch control's on/off words.
-    pub on: String,
-    pub off: String,
-}
-
-/// What the picture shows — a snapshot, so the painter (at the present)
-/// needs nothing of the menu's state. See the module docs for each field.
-#[derive(Clone, Debug)]
-pub struct View {
-    pub chinese: bool,
-    pub title: String,
-    pub tabs: Vec<String>,
-    pub tab: usize,
-    pub lines: Vec<Line>,
-    pub picked: usize,
-    pub help_title: String,
-    pub help_text: String,
-    pub options: Vec<(String, bool)>,
-    /// The option the cursor is on while a value is chosen from the list.
-    pub choosing: Option<usize>,
-    pub notes: Vec<String>,
-    pub foot_note: Option<String>,
-    pub pad: bool,
-    pub ask_reset: bool,
-    pub see: u8,
-    pub text: f32,
-    pub words: Words,
-}
-
-/// A [`View`] for forks that want the defaults: English words, no
-/// transparency tricks beyond `see`, keyboard prompts.
-impl View {
-    /// English [`Words`] with the reference's foot buttons.
-    pub fn english_words() -> Words {
-        Words {
-            options: "OPTIONS".into(),
-            buttons: [
-                ("RESET ALL".into(), 'Y'),
-                ("RESET".into(), 'X'),
-                ("TAB".into(), 'T'),
-                ("SELECT".into(), 'A'),
-                ("BACK".into(), 'B'),
-            ],
-            reset_title: "RESET?".into(),
-            reset_text: "Every option of this tab goes back to its default.".into(),
-            yes: "YES".into(),
-            no: "NO".into(),
-            on: "ON".into(),
-            off: "OFF".into(),
-        }
-    }
-}
-
-/// Shows `view` in the new look from the next present on.
-/// False if it cannot be painted (the caller can show its classic panel).
-pub fn show(view: &View) -> bool {
-    if paint(view, 320, 180).is_none() {
-        return false;
-    }
-    let v = view.clone();
-    larp_gpu::overlay::show_painted(Arc::new(move |w, h| paint(&v, w, h)));
-    true
-}
-
-// ------------------------------------------------------------- painting
-
-type Rgb = (u8, u8, u8);
-
-const PLUM_TL: Rgb = (0x5A, 0x2E, 0x63);
-const PLUM_BL: Rgb = (0x45, 0x24, 0x56);
-const PLUM_TR: Rgb = (0x92, 0x4D, 0x8A);
-const PLUM_BR: Rgb = (0x5B, 0x25, 0x65);
-const WHITE: Rgb = (0xFF, 0xFF, 0xFF);
-const IVORY: Rgb = (0xFB, 0xF3, 0xED);
-const LILAC: Rgb = (0xD5, 0xA2, 0xD4);
-const INK: Rgb = (0x24, 0x00, 0x38);
-const PINK: Rgb = (0xFD, 0x74, 0xAF);
-const DIM: Rgb = (0xB8, 0x9C, 0xC0);
+type Font = (&'static str, u32, i32);
 
 const TITLE_FACE: &str = "Bahnschrift SemiBold Condensed";
 const HEAD_FACE: &str = "Bahnschrift SemiBold Condensed";
@@ -239,8 +89,6 @@ unsafe extern "system" {
 const TRANSPARENT: i32 = 1;
 const ANTIALIASED_QUALITY: u32 = 4;
 const DEFAULT_CHARSET: u32 = 1;
-
-type Font = (&'static str, u32, i32);
 
 /// A DIB section to paint on: shapes into its pixels, text with GDI as it
 /// comes (GDI leaves the alpha byte of the pixels it touched at 0, which
@@ -604,6 +452,7 @@ impl Geo {
 fn draw_control(
     c: &mut Canvas,
     geo: Geo,
+    theme: &Theme,
     control: Control,
     value: &str,
     values: &[String],
@@ -616,11 +465,11 @@ fn draw_control(
     yes_no: (&str, &str),
 ) {
     let ink = if picked {
-        INK
+        theme.on_selection
     } else if dim {
-        DIM
+        theme.text_dim
     } else {
-        WHITE
+        theme.text
     };
     let chevron_h = geo.s(17.0);
     match control {
@@ -628,16 +477,16 @@ fn draw_control(
             // The word, then the switch at the right.
             let (x, wd, ht) = (geo.x(875.0), geo.s(61.0), geo.s(28.0));
             let track = if on {
-                PINK
+                theme.accent
             } else if picked {
-                (0xB9, 0xA6, 0xBE)
+                theme.switch_off_picked
             } else {
-                (0x8F, 0x7B, 0x96)
+                theme.switch_off
             };
             c.capsule(x, mid - ht / 2.0, wd, ht, track);
             let r = ht / 2.0 - geo.s(3.0);
             let cx = if on { x + wd - ht / 2.0 } else { x + ht / 2.0 };
-            c.disc(cx, mid, r, IVORY);
+            c.disc(cx, mid, r, theme.knob);
             c.text_right(
                 geo.x(855.0),
                 mid,
@@ -661,8 +510,16 @@ fn draw_control(
             let shown = c.fitted(value, font, room);
             c.text_right(end, mid, &shown, font, ink);
             if values.len() > 1 {
-                c.chevron(left, mid, chevron_h, false, ink);
-                c.chevron(right, mid, chevron_h, true, ink);
+                // The arrows take the theme's accent; picked/dim rows keep their own ink.
+                let arrow = if picked {
+                    theme.on_selection
+                } else if dim {
+                    theme.text_dim
+                } else {
+                    theme.arrow
+                };
+                c.chevron(left, mid, chevron_h, false, arrow);
+                c.chevron(right, mid, chevron_h, true, arrow);
             }
         }
     }
@@ -673,6 +530,7 @@ fn draw_control(
 fn foot_button(
     c: &mut Canvas,
     geo: Geo,
+    theme: &Theme,
     right: f32,
     mid: f32,
     word: &str,
@@ -692,21 +550,27 @@ fn foot_button(
             right,
             mid + r,
             geo.s(2.0).max(1.0),
-            WHITE,
+            theme.text,
             1.0,
         );
-        c.text(right - key_w + geo.s(11.0), mid, k, key_font, WHITE);
+        c.text(
+            right - key_w + geo.s(11.0),
+            mid,
+            k,
+            key_font,
+            theme.on_selection,
+        );
         key_w
     };
     let key_w = if key == 'T' {
         boxed(c, if pad { "LB / RB" } else { "Q / E" })
     } else if pad {
         let cx = right - r;
-        c.ring(cx, mid, r - geo.s(1.0), geo.s(2.2), WHITE);
+        c.ring(cx, mid, r - geo.s(1.0), geo.s(2.2), theme.text);
         let k = key.to_string();
         let kf = (HEAD_FACE, geo.px(22.0), 400);
         let kw = c.width(&k, kf);
-        c.text(cx - kw / 2.0, mid, &k, kf, WHITE);
+        c.text(cx - kw / 2.0, mid, &k, kf, theme.text);
         2.0 * r
     } else {
         boxed(
@@ -722,15 +586,16 @@ fn foot_button(
     let font = (HEAD_FACE, px, 400);
     let ww = c.width(word, font);
     let x = right - key_w - gap - ww;
-    c.text(x, mid, word, font, WHITE);
+    c.text(x, mid, word, font, theme.text);
     x
 }
 
 /// The picture of `v` for an output `w` x `h`.
-fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
+pub(crate) fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
     if w < 64 || h < 36 {
         return None;
     }
+    let theme = super::theme::theme();
     let mut c = Canvas::new(w, h, v.chinese)?;
     let k = (w as f32 / 1920.0).min(h as f32 / 1080.0);
     let geo = Geo {
@@ -739,14 +604,15 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
         oy: (h as f32 - 1080.0 * k) / 2.0,
         text: v.text,
     };
-    // The background: the plum gradient (darkest bottom left, lightest top right), see-through.
+    // The background: the theme's gradient (its corners), see-through.
     {
         let alpha = (255.0 * (1.0 - f32::from(v.see) / 100.0)).round() as u8;
         let (fw, fh) = ((w.max(2) - 1) as f32, (h.max(2) - 1) as f32);
+        let [tl, tr, bl, br] = theme.background;
         let px = c.px();
         for y in 0..h as usize {
             let t = y as f32 / fh;
-            let (l, r) = (mix_rgb(PLUM_TL, PLUM_BL, t), mix_rgb(PLUM_TR, PLUM_BR, t));
+            let (l, r) = (mix_rgb(tl, bl, t), mix_rgb(tr, br, t));
             for x in 0..w as usize {
                 let col = mix_rgb(l, r, x as f32 / fw);
                 let i = (y * w as usize + x) * 4;
@@ -767,12 +633,12 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
         geo.y(45.0),
         &v.title,
         (TITLE_FACE, geo.px(37.0), 400),
-        WHITE,
+        theme.text,
     );
     // As Darner's tab bar: a narrow strip over the list's width, each tab a light see-through
-    // block as wide as its name, slanted at both sides, the tab shown white with dark letters.
-    // What does not fit is hidden, faded out where it begins; the strip slides so the tab shown
-    // is in sight. The keys that turn the tabs at both ends.
+    // block as wide as its name, slanted at both sides, the tab shown in the theme's active
+    // colour with dark letters. What does not fit is hidden, faded out where it begins; the
+    // strip slides so the tab shown is in sight. The keys that turn the tabs at both ends.
     let (ty0, ty1) = (geo.y(77.0), geo.y(112.0));
     let tmid = (ty0 + ty1) / 2.0;
     let (key_l, key_r) = if v.pad { ("LB", "RB") } else { ("Q", "E") };
@@ -821,7 +687,7 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
         // Both sides lean as "/": the bottom further left than the top.
         c.shape(
             (x0 - s, ty0, x1 + s, ty1),
-            WHITE,
+            if active { theme.tab_active } else { theme.tab },
             if active { 1.0 } else { 0.16 },
             !active,
             |px, py| {
@@ -838,7 +704,11 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
             tmid,
             name,
             tab_font,
-            if active { INK } else { WHITE },
+            if active {
+                theme.tab_active_text
+            } else {
+                theme.text
+            },
         );
     }
     // Past the ends: the ground again; just inside an end with more hidden past it, a fade to it.
@@ -880,11 +750,11 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
             tmid - bh / 2.0,
             kx + bw / 2.0,
             tmid + bh / 2.0,
-            WHITE,
+            theme.text,
             1.0,
             true,
         );
-        c.text(kx - kw / 2.0, tmid, kname, kf, INK);
+        c.text(kx - kw / 2.0, tmid, kname, kf, theme.on_selection);
     }
 
     // The list: rows always 68 high (the list scrolls), a heading 68 high with 30 before it.
@@ -940,9 +810,13 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
         }
         let mid = geo.y((y0 + y1) / 2.0);
         match l {
-            Line::Heading(title) => {
-                c.text(geo.x(lx0), geo.y(y0 + 35.0), title, heading_font, WHITE)
-            }
+            Line::Heading(title) => c.text(
+                geo.x(lx0),
+                geo.y(y0 + 35.0),
+                title,
+                heading_font,
+                theme.text,
+            ),
             Line::Row {
                 label,
                 value,
@@ -953,11 +827,11 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
             } => {
                 let picked = i == v.picked;
                 let ink = if picked {
-                    INK
+                    theme.on_selection
                 } else if *dim {
-                    DIM
+                    theme.text_dim
                 } else {
-                    WHITE
+                    theme.text
                 };
                 if picked {
                     c.gradient(
@@ -965,8 +839,8 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
                         geo.y(y0 + 2.0),
                         geo.x(lx1),
                         geo.y(y1 - 2.0),
-                        IVORY,
-                        LILAC,
+                        theme.selection[0],
+                        theme.selection[1],
                     );
                 } else {
                     c.rect(
@@ -974,13 +848,13 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
                         geo.y(y1) - line_t,
                         geo.x(950.0),
                         geo.y(y1),
-                        WHITE,
+                        theme.text,
                         0.18,
                         false,
                     );
                 }
                 if *pending {
-                    c.disc(geo.x(lx0 + 7.0), mid, geo.s(3.5), PINK);
+                    c.disc(geo.x(lx0 + 7.0), mid, geo.s(3.5), theme.accent);
                 }
                 let label = c.fitted(label, label_font, geo.s(520.0));
                 c.text(geo.x(lx0 + 16.0), mid, &label, label_font, ink);
@@ -988,6 +862,7 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
                 draw_control(
                     &mut c,
                     geo,
+                    theme,
                     *control,
                     value,
                     values,
@@ -1007,9 +882,9 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
         let (cf, cy) = ((BODY_FACE, geo.px(23.0), 400), geo.y(879.0));
         let here = counter.0.to_string();
         let rest = format!("  /  {}", counter.1);
-        c.text(geo.x(lx0), cy, &here, cf, WHITE);
+        c.text(geo.x(lx0), cy, &here, cf, theme.text);
         let hw = c.width(&here, cf);
-        c.text(geo.x(lx0) + hw, cy, &rest, cf, DIM);
+        c.text(geo.x(lx0) + hw, cy, &rest, cf, theme.text_dim);
     }
     // More above or below: a thin light bar at the list's right, as long as the part shown.
     let total = content_end - top;
@@ -1018,10 +893,10 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
         let shown = (bottom - top) / total;
         let t0 = top + (bottom - top) * (scroll / total);
         let t1 = (t0 + (bottom - top) * shown).min(bottom);
-        c.rect(bx0, geo.y(t0), bx1, geo.y(t1), WHITE, 0.3, true);
+        c.rect(bx0, geo.y(t0), bx1, geo.y(t1), theme.text, 0.3, true);
     }
 
-    // The help on the right: the title level with the first heading, a pink line under it,
+    // The help on the right: the title level with the first heading, an accent line under it,
     // then the text 39 a line.
     let (hx0, hx1): (f32, f32) = (1182.0, 1869.0);
     let mut hy = top;
@@ -1030,26 +905,32 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
         geo.y(hy + 35.0),
         &v.help_title,
         heading_font,
-        WHITE,
+        theme.text,
     );
     c.rect(
         geo.x(hx0),
         geo.y(hy + 63.0),
         geo.x(hx1),
         geo.y(hy + 63.0) + line_t,
-        PINK,
+        theme.accent,
         0.9,
         true,
     );
     hy += 109.0;
     let step = 39.0;
     for l in c.wrap(&v.help_text, help_font, geo.s(hx1 - hx0)) {
-        c.text(geo.x(hx0), geo.y(hy), &l, help_font, WHITE);
+        c.text(geo.x(hx0), geo.y(hy), &l, help_font, theme.text);
         hy += step;
     }
     if v.options.len() > 1 {
         hy += 18.0;
-        c.text(geo.x(hx0), geo.y(hy), &v.words.options, help_strong, WHITE);
+        c.text(
+            geo.x(hx0),
+            geo.y(hy),
+            &v.words.options,
+            help_strong,
+            theme.text,
+        );
         hy += 40.0;
         for (n, (o, current)) in v.options.iter().enumerate() {
             if hy > 960.0 {
@@ -1061,7 +942,7 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
                     geo.y(hy - 19.0),
                     geo.x(hx1),
                     geo.y(hy + 19.0),
-                    WHITE,
+                    theme.text,
                     0.25,
                     true,
                 );
@@ -1070,7 +951,7 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
                     geo.y(hy - 19.0),
                     geo.x(hx0 + 6.0),
                     geo.y(hy + 19.0),
-                    PINK,
+                    theme.accent,
                     0.9,
                     true,
                 );
@@ -1080,7 +961,11 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
                 geo.y(hy),
                 o,
                 if *current { help_strong } else { help_font },
-                if *current { IVORY } else { WHITE },
+                if *current {
+                    theme.selection[0]
+                } else {
+                    theme.text
+                },
             );
             hy += 38.0;
         }
@@ -1088,11 +973,11 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
     if !v.notes.is_empty() {
         hy += 18.0;
         for note in &v.notes {
-            // A line after a tab: plain help under the pink warning, in white.
+            // A line after a tab: plain help under the accent warning, in the text colour.
             let (warn, plain) = note.split_once('\t').unwrap_or((note.as_str(), ""));
             for (part, ink, f) in [
-                (warn, PINK, (BODY_FACE, geo.px(23.0), 400)),
-                (plain, WHITE, help_font),
+                (warn, theme.accent, (BODY_FACE, geo.px(23.0), 400)),
+                (plain, theme.text, help_font),
             ] {
                 for l in c.wrap(part, f, geo.s(hx1 - hx0)) {
                     if hy > 990.0 {
@@ -1110,7 +995,9 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
     let foot_px = geo.px(30.0);
     let mut right = geo.x(1884.0);
     for (word, key) in v.words.buttons.iter().rev() {
-        right = foot_button(&mut c, geo, right, foot_mid, word, *key, v.pad, foot_px);
+        right = foot_button(
+            &mut c, geo, theme, right, foot_mid, word, *key, v.pad, foot_px,
+        );
         right -= geo.s(36.0);
     }
     if let Some(note) = &v.foot_note {
@@ -1122,16 +1009,24 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
             (geo.y(990.0), geo.s(1851.0))
         };
         let note = c.fitted(note, f, room);
-        c.text(geo.x(33.0), mid, &note, f, PINK);
+        c.text(geo.x(33.0), mid, &note, f, theme.accent);
     }
 
     // Reset the tab? Over all of it.
     if v.ask_reset {
-        c.rect(0.0, 0.0, w as f32, h as f32, (0x72, 0x3A, 0x60), 1.0, true);
+        c.rect(
+            0.0,
+            0.0,
+            w as f32,
+            h as f32,
+            theme.reset_background,
+            1.0,
+            true,
+        );
         let big = (HEAD_FACE, geo.px(80.0), 400);
         let mut yy = 448.0;
         for l in c.wrap(&v.words.reset_title, big, geo.s(900.0)) {
-            c.text(geo.x(480.0), geo.y(yy), &l, big, WHITE);
+            c.text(geo.x(480.0), geo.y(yy), &l, big, theme.text);
             yy += 86.0;
         }
         let ly = yy - 86.0 + 53.0;
@@ -1140,18 +1035,19 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
             geo.y(ly),
             geo.x(1130.0),
             geo.y(ly) + geo.s(2.0).max(1.0),
-            PINK,
-            mix_rgb(PINK, (0x72, 0x3A, 0x60), 0.8),
+            theme.accent,
+            mix_rgb(theme.accent, theme.reset_background, 0.8),
         );
         let mut ty = ly + 45.0;
         for l in c.wrap(&v.words.reset_text, help_font, geo.s(620.0)) {
-            c.text(geo.x(480.0), geo.y(ty), &l, help_font, WHITE);
+            c.text(geo.x(480.0), geo.y(ty), &l, help_font, theme.text);
             ty += 39.0;
         }
         let mut right = geo.x(1884.0);
         right = foot_button(
             &mut c,
             geo,
+            theme,
             right,
             foot_mid,
             &v.words.no,
@@ -1163,6 +1059,7 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
         foot_button(
             &mut c,
             geo,
+            theme,
             right,
             foot_mid,
             &v.words.yes,
@@ -1199,6 +1096,7 @@ fn char_width(c: char) -> usize {
 
 #[cfg(test)]
 mod tests {
+    use super::super::view::{Control, Line, View};
     use super::*;
 
     fn sample(ask_reset: bool) -> View {
@@ -1247,6 +1145,18 @@ mod tests {
         assert!(px.iter().any(|p| p[3] == 204));
     }
 
+    #[test]
+    fn themes_differ() {
+        let before = super::super::theme::theme_name();
+        let v = sample(false);
+        super::super::theme::set_theme("larpcity");
+        let (_, _, a) = paint(&v, 960, 540).unwrap();
+        super::super::theme::set_theme("graphite");
+        let (_, _, b) = paint(&v, 960, 540).unwrap();
+        super::super::theme::set_theme(before);
+        assert_ne!(a, b);
+    }
+
     /// A picture of the look in `LARP_MENU_SHOT` (a .ppm file), to compare with Darner's.
     #[test]
     #[ignore = "writes a picture; run with LARP_MENU_SHOT"]
@@ -1254,6 +1164,9 @@ mod tests {
         let Some(path) = std::env::var_os("LARP_MENU_SHOT") else {
             return;
         };
+        if let Ok(t) = std::env::var("LARP_MENU_THEME") {
+            super::super::theme::set_theme(&t);
+        }
         let (w, h, px) = paint(&sample(false), 1920, 1080).unwrap();
         let mut ppm = format!("P6\n{w} {h}\n255\n").into_bytes();
         for p in px {

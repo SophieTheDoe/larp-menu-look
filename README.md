@@ -1,26 +1,85 @@
 # larp-look — portable Larpcity/larp F10 menu look
 
-The F10 settings menu's **painted look** (tabs, sections, plum gradient,
-switches, choice arrows, help pane, foot buttons, see-through background)
-as a fork-agnostic patch. Ported from `larpcity/larp` commits `1a56107`
-("new look with tabs") + `151bcaf` ("Darner's look, blended") — GPL-3.0,
-same license as every larp fork.
+The F10 settings menu's **painted look** (tabs, sections, gradient
+background, switches, choice arrows, help pane, foot buttons, see-through
+background) as a fork-agnostic module that lives entirely in its own
+files. Ported from `larpcity/larp` commits `1a56107` ("new look with
+tabs") + `151bcaf` ("Darner's look, blended") — GPL-3.0, same license as
+every larp fork.
 
 **What it is not:** it does not bring larp's menu *structure*. Your fork
 keeps its own tabs, sections, rows, settings table, input handling and
-apply logic. You only translate your menu state into a `View` and the
-painter draws it — reorder or rename freely, the look follows.
+apply logic. You translate your menu state into a `View` and the painter
+draws it — reorder or rename freely, the look follows.
 
 ## Contents
 
 | File | Goes to | What it is |
 |---|---|---|
-| `lookpaint.rs` | `crates/larp-hle/src/settings/lookpaint.rs` (+ `mod lookpaint;`) | The view types (`View`/`Line`/`Control`/`Words`), the GDI painter, `show(&View)`. Self-contained: raw GDI FFI, no windows-crate dep. |
-| `menu_style.rs` | `crates/larp-hle/src/settings/menu_style.rs` (+ `mod menu_style;`) | The look toggle: `larpcity()`/`set_larpcity()`/`toggle()` + ini `load`/`save`. Nothing of the fork's menu is replaced — the fork adds one row that calls `set_larpcity`. |
+| `menu_look/` | `crates/larp-hle/src/settings/menu_look/` (+ `mod menu_look;`) | **The whole look.** `mod.rs` (API), `view.rs` (View types + Tab/Section/Row spec + `build`), `theme.rs` (colours + presets), `style.rs` (active toggle + ini), `paint.rs` (GDI painter), `layout.rs` (larpcity's tab layout, to copy). |
 | `overlay-painted.patch` | `crates/larp-gpu/src/overlay.rs` | Adds painted-picture support to the overlay: `Painter`, `Content`, `show_painted`, RGBA `Picture`, alpha `blend` pass, `squeeze` for aspect. |
 | `overlay/panels.rs` | `crates/larp-gpu/src/overlay/panels.rs` (new file) | Corner-placement + panel-style settings the patched overlay references (`panels::place`). Self-contained. |
 | `overlay-before.rs` | reference only | larp's `overlay.rs` at the commit before the look — the patch's pre-image, for manual splicing. |
-| `glue-example.rs` | reference only | Skeleton showing how a fork builds a `View` from its own menu state. |
+| `glue-example.rs` | reference only | Skeleton showing how a fork builds a `View` and wires the toggle. |
+
+## The fork edits (small, on purpose)
+
+1. `mod menu_look;` beside the fork's settings module.
+2. One row in the fork's **existing** menu — "Menu style" cycling
+   `[<fork name>, "Larpcity"]` — whose apply calls `menu_look::set_active`.
+   Optional "Theme" row cycling `menu_look::theme_names()` into
+   `menu_look::set_theme`. `menu_look::load`/`save` persist both to one
+   ini the fork picks.
+3. In the fork's show path: `if menu_look::show_if_active(&view) { return; }`
+   before the fork's classic panel — `show` returns false when painting
+   is unavailable, so the classic look is always the fallback.
+
+The fork's menu layout, sections, settings and input are untouched; the
+painted look only takes over drawing while `set_active(true)`.
+
+**They never draw on top of each other.** Both looks share the overlay's
+one middle slot: `overlay::show(panel)` and `show_painted` write the same
+`Content` cell, so each show replaces the other — switching styles takes
+effect on the next show, and `overlay::hide()` clears both on close.
+Call `show_if_active` every frame while the menu is open, at the same
+cadence as the fork's classic `overlay::show` — the `View` is a snapshot,
+so each call is also what refreshes the picture (cursor moves, value
+changes, tab switches all show up on the next frame).
+
+## Theming
+
+`menu_look::theme::Theme` covers every colour: the four-corner
+`background` gradient, `accent` (help rule, pending dot, notes, switch-on
+track, reset line), `selection` (picked-row gradient), `on_selection`,
+`text`/`text_dim`, `arrow` (the "<" ">" chevrons), `tab`/`tab_active`/
+`tab_active_text`, the switch track colours, `knob`, `reset_background`.
+
+Shipped presets (`menu_look::theme_names()`): `larpcity` (the reference
+plum look), `graphite` (dark grey background, reddish-pink accent, pink
+tab selection and arrows), `midnight` (navy/cyan). A fork adds a theme by
+appending a `Theme` literal to `THEMES`; `set_theme("name")` selects by
+name, `cycle_theme()` steps through. The choice persists as
+`menu_theme = <name>` in the same ini as `menu_look`.
+
+## Populating tabs and settings
+
+`menu_look::layout` carries larpcity's own arrangement as the reference:
+
+- `LARPCITY_LAYOUT` — `(tab, [(section, [setting keys])])` in English:
+  Display (Output/Image/Language/Menu), Controls (Mouse/Camera/Vehicle/Pad),
+  HUD (Indicators/Panels), Memory, Upscaling (Upscaler/Detail), Frames
+  (Generation/Compatibility/Latency/Blur).
+- `untested_tab(key)` + `UNTESTED_TABS` — larpcity's classifier sorting
+  experimental settings into Quality / Shadows / Textures / Water.
+
+A fork copies the table (or parts), renames freely, and lists *its own*
+settings' keys where they make sense; tested settings that fit nowhere
+can go under an "Other" section like larpcity does.
+
+`view::build(title, tabs, tab, cursor, options, choosing, notes,
+foot_note, pad, ask_reset, see, text)` flattens a `Tab`/`Section`/`Row`
+spec into the `View` — `Row::choice`/`Row::switch` constructors,
+`.help(title, text)` per row, `.flags(dim, pending)`.
 
 ## Applying to a fork
 
@@ -44,30 +103,24 @@ painter draws it — reorder or rename freely, the look follows.
      fork lacks the HDR helpers, stub `hdr_active() -> false` /
      `paper_white() -> 0.0` — the shader paths just won't trigger.
 
-2. **Painter module.** Copy `lookpaint.rs` into the fork's settings module
-   and declare it. It calls `larp_gpu::overlay::show_painted` — crate name
-   may differ per fork (`larp_gpu`, `larp-gpu` → `larp_gpu` in Rust).
+2. **The module.** Copy `menu_look/` into the fork's settings sources and
+   add `mod menu_look;`. `mod.rs` calls `larp_gpu::overlay::show_painted`
+   — crate name may differ per fork (`larp_gpu` in Rust).
 
-3. **Glue + the menu toggle.** Two parts, both small and fork-side
-   (see `glue-example.rs`):
-   - *Toggle row*: add ONE row to the fork's existing settings menu —
-     e.g. "Menu style" cycling [fork name → "Larpcity"] — whose change
-     calls `menu_style::set_larpcity(on)`; persist with
-     `menu_style::load`/`save` on an ini path the fork picks. The fork's
-     menu layout, sections and settings are untouched; this is just a
-     new value in its own list.
-   - *Show path*: where the fork currently calls its classic panel show,
-     branch on `menu_style::larpcity()` — try `lookpaint::show(&view)`
-     (built from the fork's own state) and fall back to the classic
-     panel when it returns false; otherwise show the classic panel as
-     today. Both looks share `overlay::hide()` on close.
+3. **Glue + the menu toggle** (see `glue-example.rs`):
+   - *Toggle row*: one row in the fork's existing menu calling
+     `set_active`; optional Theme row calling `set_theme`; persist with
+     `load`/`save` on an ini path the fork picks.
+   - *Show path*: `menu_look::show_if_active(&view)` before the fork's
+     classic panel; both looks share `overlay::hide()` on close.
+   - *View*: `view::build` from the fork's tab/section/row state, or fill
+     `View` directly for unusual layouts.
 
    Upstream larp's own version of this pattern (for reference): a
    `style = new|classic` key in `menu_style.ini`, a "Menu style" row in
    BOTH looks (Display tab → Menu section in the painted look; end of
    the first page in the classic panel), M key toggles live, and the
-   show path falls back to classic when painting fails. `menu_style.rs`
-   here is the fork-agnostic equivalent of that file.
+   show path falls back to classic when painting fails.
 
 4. **Verify.** `cargo check -p <gpu-crate>` then `-p <hle-crate>`. In game:
    F10 → tabs across the top, rows with switches/choices, help pane on the

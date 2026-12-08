@@ -1,178 +1,123 @@
-//! glue-example.rs — how a fork feeds its own menu state into `lookpaint`,
-//! and how the fork's own menu gets the switch between the two looks.
+//! glue-example.rs — how a fork feeds its own menu state into `menu_look`,
+//! and the three small edits that let the painted look take over and hand
+//! back. This is a skeleton: your menu already knows its tabs, sections,
+//! rows, current values and help text — translate that into a
+//! `menu_look::View` and call `menu_look::show_if_active(&view)`.
 //!
-//! This is NOT larp's glue (larp's `settings/look.rs::view()` is ~350 lines
-//! tied to its settings table, i18n catalogs and start-options system).
-//! It is a skeleton showing the contract: your menu already knows its tabs,
-//! sections, rows, current values and help text — translate that into a
-//! `lookpaint::View` and call `lookpaint::show(&view)` instead of (or beside,
-//! behind a style toggle) your classic `overlay::show(panel)` call.
-//!
-//! Forks keep their own layout: reorder tabs, rename sections, add rows,
-//! drop rows — the painter only sees `View` data.
-//!
-//! THE TOGGLE (menu_style.rs): nothing of the fork's menu is replaced. The
-//! fork adds ONE row to its existing settings list — e.g. "Menu style" with
-//! values [<fork name>, "Larpcity"] — whose apply calls
-//! `menu_style::set_larpcity(on)`. The fork's normal show path then branches:
-//! Larpcity selected -> `lookpaint::show(&view)` (classic panel as fallback);
-//! otherwise -> the fork's own panel, exactly as before. The choice persists
-//! via `menu_style::load/save` on a small ini the fork picks.
+//! THE MODULE: drop `menu_look/` into the fork's settings sources and add
+//! `mod menu_look;`. Nothing else of the fork's menu is replaced.
 
-use lookpaint::{show as show_look, Control, Line, View};
+use menu_look::{view, Control, Line, Row, Section, Tab, View};
 
 // ---------------------------------------------------------------------------
 // 1. Your menu state, however your fork already models it. The example below
 //    assumes something shaped like larp's: tabs of sections of items.
 // ---------------------------------------------------------------------------
 
-struct Row_ {
-    label: String,
-    /// All values the row cycles through, in order.
-    values: Vec<String>,
-    /// Index of the current value.
-    at: usize,
-    /// True for a boolean row (drawn as a switch).
-    on_off: bool,
-    /// Unavailable (e.g. fixed by an env var or another setting).
-    dim: bool,
-    /// Change waits for a restart — draws the pink dot.
-    pending: bool,
-    help_title: String,
-    help_text: String,
-}
-
-struct Section {
-    title: String,
-    rows: Vec<Row_>,
-}
-
-struct Tab {
-    name: String,
-    sections: Vec<Section>,
-}
+struct YourMenuState;
 
 // ---------------------------------------------------------------------------
-// 2. Build the View from your state. `picked` is the index into `lines` of
-//    the cursor's row (headings count). `choosing` is Some(i) while the user
-//    picks from `options`.
+// 2. Describe the shown tab as menu_look's spec — Row/Section/Tab are plain
+//    data; reorder, rename, add or drop rows freely. `layout::LARPCITY_LAYOUT`
+//    shows where larpcity puts each kind of setting (Display/Controls/HUD/
+//    Memory/Upscaling/Frames + the four untested tabs via `layout::untested_tab`).
 // ---------------------------------------------------------------------------
 
-fn build_view(
-    title: &str,
-    tabs: &[Tab],
-    tab: usize,
-    cursor_row: usize, // row index within the tab, headings excluded
-    help: &(String, String),
-    options: &[(String, bool)],
-    choosing: Option<usize>,
-    notes: Vec<String>,
-    foot_note: Option<String>,
-    pad: bool,
-    ask_reset: bool,
-    see: u8,
-    text: f32,
-) -> View {
-    let mut lines = Vec::new();
-    let mut picked = 0;
-    let mut n = 0;
-    for section in &tabs[tab].sections {
-        lines.push(Line::Heading(section.title.clone()));
-        for row in &section.rows {
-            if n == cursor_row {
-                picked = lines.len();
-            }
-            n += 1;
-            lines.push(Line::Row {
-                label: row.label.clone(),
-                value: row.values[row.at].clone(),
-                values: row.values.clone(),
-                control: if row.on_off {
-                    Control::Switch(row.at != 0)
-                } else {
-                    Control::Choice
-                },
-                dim: row.dim,
-                pending: row.pending,
-            });
-        }
-    }
-    View {
-        chinese: false, // set from your i18n when CJK is active
-        title: title.into(),
-        tabs: tabs.iter().map(|t| t.name.clone()).collect(),
-        tab,
-        lines,
-        picked,
-        help_title: help.0.clone(),
-        help_text: help.1.clone(),
-        options: options.to_vec(),
-        choosing,
-        notes,
-        foot_note,
-        pad,
-        ask_reset,
-        see,
-        text,
-        words: View::english_words(), // or your localized Words
-    }
+fn tabs(state: &YourMenuState) -> Vec<Tab> {
+    let _ = state;
+    vec![
+        Tab {
+            name: "Display".into(),
+            sections: vec![Section {
+                title: "Output".into(),
+                rows: vec![
+                    Row::choice("Resolution", vec!["1280x720".into(), "1920x1080".into()], 1)
+                        .help("Resolution", "The output size the picture is drawn at."),
+                    Row::switch("Frame rate cap", true)
+                        .help("Frame rate cap", "Limits the title's frame rate."),
+                ],
+            }],
+        },
+        Tab {
+            name: "Menu".into(),
+            sections: vec![Section {
+                title: "Menu".into(),
+                rows: vec![
+                    // The fork's own rows for the look itself live here (or in
+                    // the fork's classic menu — either works):
+                    Row::choice(
+                        "Menu style",
+                        vec!["<fork name>".into(), "Larpcity".into()],
+                        usize::from(menu_look::active()),
+                    )
+                    .help(
+                        "Menu style",
+                        "The fork's own menu, or the Larpcity painted look.",
+                    ),
+                    Row::choice("Theme", menu_look::theme_names(), 0)
+                        .help("Theme", "The painted look's colours."),
+                ],
+            }],
+        },
+    ]
 }
 
 // ---------------------------------------------------------------------------
-// 3. The fork's own menu row — added to the fork's EXISTING settings list,
-//    stored by the fork's own settings system (or just menu_style.rs):
-//
-//      Row { label: "Menu style", values: ["<fork>", "Larpcity"], ... }
-//      on change: menu_style::set_larpcity(value == "Larpcity")
-//
-//    Startup:   menu_style::load(&menu_style_ini_path);
-//    On change: menu_style::save(&menu_style_ini_path);   // or on exit
+// 3. Build the View and offer it — one call. `view::build` flattens the
+//    spec into `Line`s and finds the picked row's help; fill `cursor` with
+//    your menu's row index (headings excluded).
 // ---------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-// 4. Show it — branch on the toggle inside the fork's existing show path:
-// ---------------------------------------------------------------------------
-
-pub fn show_menu(state: &YourMenuState) -> bool {
-    if menu_style::larpcity() {
-        let view = build_view(/* ...from state... */);
-        if show_look(&view) {
-            return true; // painted look is up
-        }
-        // Painting failed (no GDI / headless): fall through to classic.
+pub fn show_menu(state: &YourMenuState, cursor: usize) -> bool {
+    let tabs = tabs(state);
+    let v: View = view::build(
+        "SETTINGS", // the look's title
+        &tabs,
+        0,      // shown tab
+        cursor, // cursor row within the tab
+        &[],    // (label, current) options under the help — may be empty
+        None,   // Some(i) while picking from `options`
+        vec![], // notes: "warning\tplain help" per line
+        None,   // foot note, e.g. "takes effect at next start"
+        false,  // last input was a gamepad
+        false,  // the "reset the tab?" overlay is up
+        0,      // see-through 0..=100
+        1.0,    // text scale (1.0 = the 1080p reference)
+    );
+    if menu_look::show_if_active(&v) {
+        return true; // painted look is up
     }
     classic_show(state) // the fork's own panel, unchanged
 }
 
 // `classic_show` is whatever the fork already does today
 // (`overlay::show(panel)` etc.) — not part of this patch.
+// Call `show_menu` every frame while the menu is open, at the same
+// cadence as the classic show: the View is a snapshot, so each call
+// refreshes the picture — and because both looks write the overlay's
+// single middle slot, switching styles swaps them with no overlap.
 fn classic_show(_state: &YourMenuState) -> bool {
     true
 }
 
-// Hiding: `larp_gpu::overlay::hide()` clears the middle place, same as the
-// classic panel path — call it when the menu closes. Both looks share the
-// same hide.
-
 // ---------------------------------------------------------------------------
-// Notes for the fork author:
-// - `see` (0..=100) is background see-through; it needs the overlay's alpha
-//   `blend` pass (in overlay-painted.patch). Without it the picture still
-//   shows, just opaque.
-// - `text` is the text scale (1.0 = 1080p reference); larp derives it from
-//   its UI-scale setting — any f32 works.
-// - `ask_reset` swaps the whole picture for the "reset this tab?" overlay;
-//   your input handler still owns what Y/RESET actually does.
-// - The painter runs on GDI (Windows only). On non-Windows or if GDI is
-//   unavailable, `show` returns false and you keep your classic panel.
+// 4. The fork's own menu gets the switch — added to the fork's EXISTING
+//    settings list, stored by the fork's own settings system (or just
+//    menu_look::style's ini):
+//
+//      Row { label: "Menu style", values: ["<fork>", "Larpcity"], ... }
+//      on change: menu_look::set_active(value == "Larpcity")
+//      on change: menu_look::set_theme(theme_name)   // for the Theme row
+//
+//    Startup:   menu_look::load(&menu_look_ini_path);
+//    On change: menu_look::save(&menu_look_ini_path);   // or on exit
+//
+// Hiding: `larp_gpu::overlay::hide()` clears the middle place, same as the
+// classic panel path — call it when the menu closes. Both looks share it.
+//
+// Key toggle while the menu is open (larp uses M): `menu_look::toggle()`.
 // ---------------------------------------------------------------------------
 
 // Suppress dead-code noise for the skeleton.
 #[allow(dead_code)]
-struct YourMenuState;
-#[allow(dead_code)]
-mod menu_style {
-    pub fn larpcity() -> bool {
-        false
-    }
-}
+fn unused(_: Control, _: Line) {}
