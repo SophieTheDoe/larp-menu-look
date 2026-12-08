@@ -7,6 +7,11 @@ files. Ported from `larpcity/larp` commits `1a56107` ("new look with
 tabs") + `151bcaf` ("Darner's look, blended") — GPL-3.0, same license as
 every larp fork.
 
+**License:** GPL-3.0-or-later, same as larpcity/larp — `LICENSE` is
+included. Files derived from upstream (`paint.rs`, `view.rs`,
+`theme.rs`, `layout.rs`) carry both copyright headers; the in-menu
+credit line is the author's ask on top of the license.
+
 **What it is not:** it does not bring larp's menu *structure*. Your fork
 keeps its own tabs, sections, rows, settings table, input handling and
 apply logic. You translate your menu state into a `View` and the painter

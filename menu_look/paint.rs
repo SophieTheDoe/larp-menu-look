@@ -1,3 +1,7 @@
+// Copyright (C) 2026 larpcity and the larpcity/larp contributors.
+// Derived from larpcity/larp `settings/look.rs` (GPL-3.0-or-later).
+// Copyright (C) 2026 SophieTheDoe — menu_look module, theming, credit line.
+
 //! The GDI painter: a [`View`] becomes RGBA pixels for an output
 //! `width` x `height`. Ported verbatim from larpcity/larp
 //! `settings/look.rs`'s painting half; every colour comes from

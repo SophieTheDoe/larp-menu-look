@@ -1,3 +1,7 @@
+// Copyright (C) 2026 larpcity and the larpcity/larp contributors.
+// Derived from larpcity/larp `settings/look.rs` (GPL-3.0-or-later).
+// Copyright (C) 2026 SophieTheDoe — menu_look module, theming, credit line.
+
 //! What the picture shows — a snapshot, so the painter (at the present)
 //! needs nothing of the menu's state.
 //!
