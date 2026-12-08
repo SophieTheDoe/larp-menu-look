@@ -42,7 +42,9 @@
 //!
 //! `View` fields the fork supplies: `chinese`, `title`, `tabs`, `tab`,
 //! `lines`, `picked`, `help_title`/`help_text`, `options`, `choosing`,
-//! `notes`, `foot_note`, `pad`, `ask_reset`, `see`, `text`, `words`.
+//! `notes`, `foot_note`, `pad`, `ask_reset`, `see`, `text`, `words`,
+//! `credit` (the author's line at the foot — `DEFAULT_CREDIT` unless the
+//! fork replaces or clears it).
 
 pub mod layout;
 pub mod paint;
@@ -52,7 +54,7 @@ pub mod view;
 
 pub use style::{active, load, save, set_active, toggle};
 pub use theme::{cycle_theme, set_theme, theme, theme_name, theme_names, Theme, THEMES};
-pub use view::{build, Control, Line, Row, Section, Tab, View, Words};
+pub use view::{build, Control, Line, Row, Section, Tab, View, Words, DEFAULT_CREDIT};
 
 use std::sync::Arc;
 

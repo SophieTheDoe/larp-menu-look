@@ -74,7 +74,15 @@ pub struct View {
     pub see: u8,
     pub text: f32,
     pub words: Words,
+    /// The credit line at the foot's left, small and dim. Empty hides it.
+    /// [`View::english_words`] users get [`DEFAULT_CREDIT`]; a fork may
+    /// replace the text or clear it — but the look is GPL and the credit
+    /// is the author's ask: leave it unless asked otherwise.
+    pub credit: String,
 }
+
+/// The credit drawn when the painted look is in use.
+pub const DEFAULT_CREDIT: &str = "Menu look by larpcity — edits by SophieTheDoe";
 
 /// A [`View`] for forks that want the defaults: English words, no
 /// transparency tricks beyond `see`, keyboard prompts.
@@ -244,5 +252,6 @@ pub fn build(
         see,
         text,
         words: View::english_words(), // or your localized Words
+        credit: DEFAULT_CREDIT.into(),
     }
 }

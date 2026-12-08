@@ -81,6 +81,16 @@ foot_note, pad, ask_reset, see, text)` flattens a `Tab`/`Section`/`Row`
 spec into the `View` — `Row::choice`/`Row::switch` constructors,
 `.help(title, text)` per row, `.flags(dim, pending)`.
 
+## Credit
+
+While the painted look is drawn, a small dim line at the foot's left
+reads **"Menu look by larpcity — edits by SophieTheDoe"** — it is part of the look, so it
+only ever shows when the look is actually in use. `View.credit` carries
+it: `view::build` fills `DEFAULT_CREDIT` automatically; a fork building
+`View` by hand or wanting different wording sets the field itself, and
+an empty string hides it. The module is GPL-3.0 like every larp fork —
+the credit is the author's ask, not a license condition.
+
 ## Input devices and the foot buttons
 
 The look supports keyboard, mouse and gamepad through one flag:
