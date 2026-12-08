@@ -74,7 +74,7 @@ pub struct View {
     pub see: u8,
     pub text: f32,
     pub words: Words,
-    /// The credit line at the foot's left, small and dim. Empty hides it.
+    /// The credit line at the top right, small and dim. Empty hides it.
     /// [`View::english_words`] users get [`DEFAULT_CREDIT`]; a fork may
     /// replace the text or clear it — but the look is GPL and the credit
     /// is the author's ask: leave it unless asked otherwise.

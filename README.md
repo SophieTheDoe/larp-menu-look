@@ -84,7 +84,8 @@ spec into the `View` — `Row::choice`/`Row::switch` constructors,
 ## Credit
 
 While the painted look is drawn, a small dim line at the foot's left
-reads **"Menu look by larpcity — edits by SophieTheDoe"** — it is part of the look, so it
+reads **"Menu look by larpcity — edits by SophieTheDoe"** at the top
+right, small and dim — it is part of the look, so it
 only ever shows when the look is actually in use. `View.credit` carries
 it: `view::build` fills `DEFAULT_CREDIT` automatically; a fork building
 `View` by hand or wanting different wording sets the field itself, and

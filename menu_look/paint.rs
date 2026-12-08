@@ -1012,12 +1012,12 @@ pub(crate) fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)
         c.text(geo.x(33.0), mid, &note, f, theme.accent);
     }
 
-    // The author's credit, small at the foot's left — only while the
+    // The author's credit, small at the top right — only while the
     // painted look is actually drawn.
     if !v.credit.is_empty() {
         let f = (BODY_FACE, geo.px(18.0), 400);
         let credit = c.fitted(&v.credit, f, geo.s(500.0));
-        c.text(geo.x(33.0), geo.y(1064.0), &credit, f, theme.text_dim);
+        c.text_right(geo.x(1884.0), geo.y(48.0), &credit, f, theme.text_dim);
     }
 
     // Reset the tab? Over all of it.
