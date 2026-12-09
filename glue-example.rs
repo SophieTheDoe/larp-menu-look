@@ -54,8 +54,9 @@ fn tabs(state: &YourMenuState) -> Vec<Tab> {
                         "Menu style",
                         "The fork's own menu, or the Larpcity painted look.",
                     ),
-                    Row::choice("Theme", menu_look::theme_names(), 0)
-                        .help("Theme", "The painted look's colours."),
+                    // NO "Theme" row here — view::ensure_theme_row adds the
+                    // built-in one to the Display tab's Menu section whenever
+                    // the fork ships more than one theme.
                 ],
             }],
         },
@@ -82,7 +83,13 @@ fn pad_used(state: &YourMenuState) -> bool {
 }
 
 pub fn show_menu(state: &YourMenuState, cursor: usize) -> bool {
-    let tabs = tabs(state);
+    let mut tabs = tabs(state);
+    // Built-in theme switcher: adds the "Theme" row to the Display tab's
+    // Menu section whenever the fork ships >1 theme; false when there is
+    // nothing to switch. Call it every frame before `view::build` — the
+    // spec is rebuilt per frame anyway, and this keeps the row's value
+    // (the active theme) fresh.
+    let _themed = view::ensure_theme_row(&mut tabs);
     let v: View = view::build(
         "SETTINGS", // the look's title
         &tabs,
@@ -122,7 +129,16 @@ fn classic_show(_state: &YourMenuState) -> bool {
 //
 //      Row { label: "Menu style", values: ["<fork>", "Larpcity"], ... }
 //      on change: menu_look::set_active(value == "Larpcity")
-//      on change: menu_look::set_theme(theme_name)   // for the Theme row
+//
+//    The Theme row is automatic — in the fork's value-changed path, BEFORE
+//    normal dispatch, intercept the built-in row by label:
+//
+//      if let Some(name) = menu_look::row_activated(&row.label) {
+//          // theme cycled to `name` — persist and stop; the row is not a
+//          // fork setting, so nothing else should run for it.
+//          menu_look::save(&menu_look_ini_path);
+//          return;
+//      }
 //
 //    Startup:   menu_look::load(&menu_look_ini_path);
 //    On change: menu_look::save(&menu_look_ini_path);   // or on exit

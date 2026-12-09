@@ -262,3 +262,68 @@ pub fn build(
         credit: DEFAULT_CREDIT.into(),
     }
 }
+
+// ------------------------------------------------------------- theme row
+
+/// The label of the built-in theme switcher row — see
+/// [`ensure_theme_row`]. Compare a row's label against this (or call
+/// [`super::theme::row_activated`]) in the fork's value-changed path.
+pub const THEME_ROW_LABEL: &str = "Theme";
+
+/// The theme row's help-pane words.
+const THEME_HELP_TITLE: &str = "Theme";
+const THEME_HELP_TEXT: &str = "The painted look's colours.";
+
+/// Puts the built-in **Theme** row into `tabs` and returns whether it is
+/// there — call it every time the fork builds its tab spec, before
+/// [`build`]. When the fork ships more than one theme (`theme_names()`)
+/// the row appears in the **Display** tab's **Menu** section (created if
+/// missing). With a single theme — or no tabs — it removes any stale copy
+/// and returns false, so forks that keep only one `Theme` literal in
+/// `theme::THEMES` never see the row and need no other changes.
+///
+/// The row is plain spec data: it draws as a choice cycling
+/// `theme_names()` with the active theme selected, and its value lives in
+/// `menu_look::theme` — not in the fork's settings. In the fork's
+/// value-changed path, check the row's label with
+/// [`super::theme::row_activated`] *before* normal dispatch: a hit cycles
+/// the theme (persist via `style::save`), anything else falls through to
+/// the fork's own handling.
+pub fn ensure_theme_row(tabs: &mut [Tab]) -> bool {
+    for tab in tabs.iter_mut() {
+        for section in &mut tab.sections {
+            section.rows.retain(|row| row.label != THEME_ROW_LABEL);
+        }
+    }
+    if tabs.is_empty() || super::theme::theme_names().len() < 2 {
+        return false;
+    }
+    let tab_i = tabs
+        .iter()
+        .position(|t| t.name.eq_ignore_ascii_case("display"))
+        .unwrap_or(tabs.len() - 1);
+    let tab = &mut tabs[tab_i];
+    let sec_i = match tab
+        .sections
+        .iter()
+        .position(|s| s.title.eq_ignore_ascii_case("menu"))
+    {
+        Some(i) => i,
+        None => {
+            tab.sections.push(Section {
+                title: "Menu".into(),
+                rows: Vec::new(),
+            });
+            tab.sections.len() - 1
+        }
+    };
+    tab.sections[sec_i].rows.push(
+        Row::choice(
+            THEME_ROW_LABEL,
+            super::theme::theme_names(),
+            super::theme::theme_index(),
+        )
+        .help(THEME_HELP_TITLE, THEME_HELP_TEXT),
+    );
+    true
+}

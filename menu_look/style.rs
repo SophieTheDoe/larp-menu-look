@@ -7,9 +7,10 @@
 //!   - add ONE row to the fork's existing settings menu, e.g.
 //!     "Menu style" with values [<fork's name>, "Larpcity"] — the fork's
 //!     own settings system stores nothing new; the row's apply calls
-//!     [`set_active`]. A "Theme" row can cycle the theme names
-//!     (`menu_look::theme_names`) into `menu_look::set_theme`.
-//!     into [`crate::set_theme`].
+//!     [`set_active`]. Theme switching needs no row of the fork's own:
+//!     `view::ensure_theme_row` adds a "Theme" row to the painted spec
+//!     whenever more than one theme exists, and `theme::row_activated`
+//!     consumes its changes (both persisted here as `menu_theme`).
 //!   - in the fork's menu show path: `menu_look::show_if_active(&view)`
 //!     tries the painted look and returns true; on false (painting
 //!     failed) show the fork's classic panel, unchanged.

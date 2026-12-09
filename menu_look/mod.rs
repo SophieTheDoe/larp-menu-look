@@ -23,9 +23,13 @@
 //! 1. `mod menu_look;` beside the fork's settings module.
 //! 2. One row in the fork's EXISTING menu — "Menu style" cycling
 //!    `[<fork name>, "Larpcity"]` — whose apply calls
-//!    [`set_active`]; optionally a "Theme" row cycling [`theme_names`]
-//!    into [`set_theme`]. At startup call [`load`] on a small ini the
-//!    fork picks; call [`save`] on change or exit.
+//!    [`set_active`]. Theme switching is built in: call
+//!    [`view::ensure_theme_row`] on the tab spec each frame (it adds a
+//!    "Theme" row to the Display tab's Menu section whenever the fork
+//!    ships more than one theme) and check row labels with
+//!    [`theme::row_activated`] in the value-changed path. At startup call
+//!    [`load`] on a small ini the fork picks; call [`save`] on change or
+//!    exit.
 //! 3. In the fork's menu show path:
 //!    `if menu_look::show_if_active(&view) { return; }` then the fork's
 //!    classic panel — [`show`] returns false when painting is
@@ -53,8 +57,14 @@ pub mod theme;
 pub mod view;
 
 pub use style::{active, load, save, set_active, toggle};
-pub use theme::{cycle_theme, set_theme, theme, theme_name, theme_names, Theme, THEMES};
-pub use view::{build, Control, Line, Row, Section, Tab, View, Words, DEFAULT_CREDIT};
+pub use theme::{
+    cycle_theme, row_activated, set_theme, theme, theme_index, theme_name, theme_names, Theme,
+    THEMES,
+};
+pub use view::{
+    build, ensure_theme_row, Control, Line, Row, Section, Tab, View, Words, DEFAULT_CREDIT,
+    THEME_ROW_LABEL,
+};
 
 use std::sync::Arc;
 

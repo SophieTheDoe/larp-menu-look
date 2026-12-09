@@ -32,9 +32,9 @@ draws it — reorder or rename freely, the look follows.
 1. `mod menu_look;` beside the fork's settings module.
 2. One row in the fork's **existing** menu — "Menu style" cycling
    `[<fork name>, "Larpcity"]` — whose apply calls `menu_look::set_active`.
-   Optional "Theme" row cycling `menu_look::theme_names()` into
-   `menu_look::set_theme`. `menu_look::load`/`save` persist both to one
-   ini the fork picks.
+   `menu_look::load`/`save` persist it (and `menu_theme`) to one ini the
+   fork picks. Theme switching needs no fork row: `view::ensure_theme_row`
+   + `theme::row_activated` (see *Theming*).
 3. In the fork's show path: `if menu_look::show_if_active(&view) { return; }`
    before the fork's classic panel — `show` returns false when painting
    is unavailable, so the classic look is always the fallback.
@@ -65,6 +65,23 @@ tab selection and arrows), `midnight` (navy/cyan). A fork adds a theme by
 appending a `Theme` literal to `THEMES`; `set_theme("name")` selects by
 name, `cycle_theme()` steps through. The choice persists as
 `menu_theme = <name>` in the same ini as `menu_look`.
+
+**The switcher is built in.** `view::ensure_theme_row(&mut tabs)` inserts
+a "Theme" choice row into the Display tab's Menu section (created if
+missing) whenever `theme_names()` has more than one entry — forks that
+ship a single theme never see it. Call it each frame before `view::build`,
+then in the value-changed path check `menu_look::row_activated(&row.label)`
+before normal dispatch: a hit cycles the theme, anything else falls
+through. Two lines and every fork gets user-facing theme switching for
+free.
+
+**Want only one theme?** Trim `THEMES` in `theme.rs` to a single `Theme`
+literal (and keep `larpcity` as index 0 — it is the default). With one
+entry `theme_names()` has length 1, `ensure_theme_row` injects nothing,
+`cycle_theme`/`row_activated` are inert, and `menu_theme` in the ini is
+harmless — no other code changes needed. The three shipped presets are
+templates: keep the ones you like, delete the rest, or write your own
+`Theme` literals.
 
 ## Populating tabs and settings
 
@@ -154,8 +171,9 @@ is a small `Words`/painter change per fork, not a patch-level one.
 
 3. **Glue + the menu toggle** (see `glue-example.rs`):
    - *Toggle row*: one row in the fork's existing menu calling
-     `set_active`; optional Theme row calling `set_theme`; persist with
-     `load`/`save` on an ini path the fork picks.
+     `set_active`; persist with `load`/`save` on an ini path the fork
+     picks. Theme switching: `view::ensure_theme_row(&mut tabs)` before
+     `view::build`, `row_activated(&row.label)` in the value-changed path.
    - *Show path*: `menu_look::show_if_active(&view)` before the fork's
      classic panel; both looks share `overlay::hide()` on close.
    - *View*: `view::build` from the fork's tab/section/row state, or fill
