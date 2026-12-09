@@ -54,6 +54,59 @@ number (`0.5` vs `0.75` of what?), the `about` must carry the unit —
 or rename (`"half"`, `"normal"`, `"double"` for a distance scale works
 too, larp chose numbers + a clear `about` instead).
 
+## Resolution-aware values — show the render size next to the name
+
+For options whose value is *a fraction of the output*, a bare name
+hides the consequence: `quality` could be 1080p or 720p depending on
+the resolution. Larpcity appends the computed size to the choice text:
+`quality · 1280 × 720`. The fork computes the strings — `View` just
+receives them — so this is fork-side logic, but worth copying:
+
+```rust
+// Output size the sizes are figured from, in precedence order:
+// env var -> settings file -> title's current -> a sane fallback.
+fn output_size(s: &State) -> (u32, u32) { /* ... */ }
+
+// "text · W × H" for the keys that are parts of the output.
+fn with_size(s: &State, key: &str, value: f64, text: String) -> String {
+    let (w, h) = output_size(s);
+    let size = match key {
+        // Render scale: choice text is a fraction "a/b".
+        "scaling_mode" => fraction_size(w, h, text),
+        // Upscaler mode: value is a 0..1 scale, sides round to 16.
+        "upscaler_mode" => {
+            let side = |x: u32| (((x as f64 * value) / 16.0).round() as u32 * 16).max(16);
+            Some((side(w), side(h)))
+        }
+        _ => None,
+    };
+    match size {
+        Some((a, b)) => format!("{text} · {a} × {b}"),
+        None => text,
+    }
+}
+```
+
+Apply it to **every** value of those rows — the row's current value,
+each chooser entry, and the `default` entry (compute from the *current*
+value for `None` picks, like larp does with `opt.title`).
+
+Pair it with a help note so the math is explained once, not per row:
+
+```
+Output: 1920 × 1080. Each value shows the render size it gives.
+```
+
+And mark the row that's dead because of another setting — larp's
+pattern: `scaling_mode` is unused while an upscaler is on (the
+upscaler's mode sets the size instead), `upscaler_mode` is unused
+while the upscaler is off. Notes:
+
+```
+Not used: DLSS or FSR is on and its mode sets the render size.
+Only used with DLSS or FSR on; the render scale sets the size otherwise.
+```
+
 ## Don't
 
 - Don't invent names for values whose effect is unknown — a bare
