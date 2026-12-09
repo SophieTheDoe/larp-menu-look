@@ -100,7 +100,10 @@ Output: 1920 × 1080. Each value shows the render size it gives.
 And mark the row that's dead because of another setting — larp's
 pattern: `scaling_mode` is unused while an upscaler is on (the
 upscaler's mode sets the size instead), `upscaler_mode` is unused
-while the upscaler is off. Notes:
+while the upscaler is off. Our forks go further and **lock** the row —
+dimmed, value actions and RESET blocked with the reason as a note,
+chooser never opens (full contract: `CONTROLS.md` "Locked rows").
+Notes either way:
 
 ```
 Not used: DLSS or FSR is on and its mode sets the render size.

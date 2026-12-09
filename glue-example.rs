@@ -155,7 +155,9 @@ fn classic_show(_state: &YourMenuState) -> bool {
 //        (default + choices) and is not env-fixed; inside it UP/DOWN move,
 //        CONFIRM takes, BACK cancels — LEFT/RIGHT do nothing there.
 //      - RESET_ALL shows `ask_reset`; CONFIRM=yes, BACK=no, nothing else.
-//      - An env-fixed row ignores value actions and shows a note.
+//      - A locked row (env-fixed, or dead because another option took
+//        over — CONTROLS.md "Locked rows") ignores value actions and
+//        shows a note; the chooser never opens for it.
 //      - `pad` (above) follows the last device used so foot buttons
 //        draw pad glyphs vs keyboard names.
 //
@@ -175,9 +177,9 @@ fn classic_show(_state: &YourMenuState) -> bool {
 //     // 2. choosing (edit) open? UP/DOWN cycle picks, CONFIRM apply, BACK cancel.
 //     // 3. UP/DOWN -> cursor; PREV/NEXT_PAGE -> tab;
 //     //    RESET_ALL -> ask_reset = true;
-//     //    CONFIRM && values > 2 && !env_fixed -> open chooser;
+//     //    CONFIRM && values > 2 && !locked -> open chooser;
 //     //    LEFT|RIGHT|CONFIRM|RESET -> step (LEFT back, others forward;
-//     //      RESET -> default; env-fixed -> note instead);
+//     //      RESET -> default; locked -> note instead);
 //     //    BACK -> close.
 // }
 

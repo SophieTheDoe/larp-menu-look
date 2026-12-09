@@ -59,6 +59,33 @@ look.
   LEFT/RIGHT/CONFIRM/RESET and shows a note instead — never let the
   menu write over an env-provided value. CONFIRM on an env-fixed row
   shows the note too; the chooser never opens for it.
+- **Locked rows behave identically however they got locked.** A row can
+  also be dead because *another option* took over (the title's render
+  scale while DLSS/FSR upscales; the upscaler's mode while neither
+  does). Treat it exactly like env-fixed: dimmed, every value action
+  (step, CONFIRM, RESET) shows the reason as a note, chooser never
+  opens, help notes carry the same reason text. Fork-side predicate:
+
+  ```rust
+  fn locked(s: &State, key: &str) -> bool {
+      env_fixed(key) || dead_by_override(s, key)
+  }
+  fn dead_by_override(s: &State, key: &str) -> bool {
+      match key {
+          "scaling_mode" => upscaler_on(s),   // upscaler's mode wins
+          "upscaler_mode" => !upscaler_on(s), // render scale wins
+          _ => false,
+      }
+  }
+  // upscaler_on reads the CURRENT value of the controlling option —
+  // flip `upscaler` itself and the dead/live rows swap immediately.
+  ```
+
+  Keep one reason-string per dead row and reuse it for both the
+  transient note and the help notes, so they never disagree. Candidates
+  to audit: any option whose own `about` says "none with X" / "needs X"
+  (e.g. sharpening with the title's upscaler, frame generation without
+  upscaling) — verify it truly no-ops before locking it.
 - Per-tab cursor and scroll position are kept independently.
 - `View.pad` follows the last device used (`pad && no keys`) so the
   foot buttons draw pad glyphs (A/B/X/Y/LB/RB) vs keyboard ones
@@ -86,9 +113,9 @@ match act {
     PREV_PAGE => tab = tab.prev(),
     NEXT_PAGE => tab = tab.next(),
     RESET_ALL => ask_reset = true,
-    CONFIRM if values > 2 && !env_fixed => edit = Some(current),
+    CONFIRM if values > 2 && !locked => edit = Some(current),
     LEFT | RIGHT | CONFIRM | RESET => {
-        if env_fixed { show_note() }
+        if locked { show_note(why_locked) }
         else if act & RESET != 0 { set_default() }
         else { step(back: act & LEFT != 0) }  // CONFIRM steps forward
     }
