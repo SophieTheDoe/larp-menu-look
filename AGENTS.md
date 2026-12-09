@@ -60,6 +60,9 @@ Do not decide either silently — they change what the fork's users see.
    while the menu is open — the `View` is a snapshot, each call refreshes
    the picture.
 6. `cargo check -p <gpu-crate>` then `-p <hle-crate>`; verify in game.
+   For see-through: set "Background transparency" to 50% — if the menu
+   stays solid, check the log for `overlay: no blend pass` (the blend
+   module failed to build; the menu still works, just opaque).
 
 ## View contract cheat-sheet
 
@@ -75,10 +78,12 @@ Do not decide either silently — they change what the fork's users see.
   every control.
 - `options`/`choosing` drive the value-picker list under the help pane;
   `ask_reset` swaps the whole picture for the "reset the tab?" overlay.
-- `see` 0..=100 = background see-through (needs the blend pass) —
-  `view::build` overrides it with the "Background transparency" row's
-  pick unless that row is on "Default"; `text` 1.0 = the 1920x1080
-  reference size.
+- `see` 0..=100 = background see-through (background gradient only —
+  rows/text stay opaque) **and only where the overlay composites alpha**:
+  the patch's `blend` module does it; without it the menu draws solid
+  and `see` is ignored. `view::build` overrides the fork's `see`
+  argument with the "Background transparency" row's pick unless that
+  row is on "Default"; `text` 1.0 = the 1920x1080 reference size.
 - `chinese` flips font fallback + disables uppercasing — set it from the
   fork's i18n when CJK is active.
 - `pad` picks foot-button glyphs: keyboard/mouse column vs pad letters —
@@ -103,6 +108,11 @@ Do not decide either silently — they change what the fork's users see.
   third glyph set.
 - **`overlay-before.rs` is the patch pre-image**, not a file to ship;
   `overlay/panels.rs` is needed only if the fork lacks `overlay::panels`.
+- **See-through needs the alpha path** — `View.see` and the
+  "Background transparency" row only show the game through where the
+  overlay blends the picture's alpha (the patch's `blend` module). A
+  fork that skipped or failed that part gets a solid menu; that is
+  expected degradation, not a bug to fix in `menu_look`.
 
 ## Rules
 

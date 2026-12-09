@@ -78,6 +78,12 @@ pub struct View {
     pub foot_note: Option<String>,
     pub pad: bool,
     pub ask_reset: bool,
+    /// Background see-through, 0 (solid) to 100 (invisible): the percent
+    /// of the background gradient that lets the game show through —
+    /// rows, text and panels stay opaque. It only has a visible effect
+    /// where the fork's overlay composites the picture's alpha (see
+    /// README "See-through background"); elsewhere the menu draws solid
+    /// and the value is ignored.
     pub see: u8,
     pub text: f32,
     pub words: Words,

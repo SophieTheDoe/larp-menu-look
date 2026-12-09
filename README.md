@@ -102,6 +102,34 @@ Background transparency row and everything else is unchanged. The three
 shipped presets are templates: keep the ones you like, delete the rest,
 or write your own `Theme` literals.
 
+## See-through background
+
+`View.see` (0–100) is the percent of the **background gradient** that
+lets the game show through — rows, text, tabs and panels always stay
+opaque. The painter emits it as the picture's alpha; everything else is
+alpha 255.
+
+**It only works where the fork's overlay composites RGBA with alpha.**
+An opaque blit (alpha dropped) draws the menu solid and `see` is
+silently ignored — not an error, just no see-through. The reference
+implementation is the `blend` module inside `overlay-painted.patch`:
+
+- straight-alpha blend (`SRC_ALPHA` / `INV_SRC_ALPHA`) reading the RGBA
+  straight from the upload buffer — no texture or descriptor needed;
+- per-back-buffer-format pipelines, with linear-light and PQ/HDR
+  handling in the pixel shader;
+- graceful fallback: if the pass or pipeline cannot be made, the picture
+  is drawn **solid** and the log says
+  `overlay: no blend pass, the menu is drawn solid` — check for that
+  line when see-through does not appear.
+
+The built-in **Background transparency** row (Display → Menu, always
+present) rides `View.see`: `view::build` applies its pick over the
+fork's `see` argument automatically, so a fork needs nothing extra —
+on a fork without the blend pass the row still works, it just has no
+visible effect. Forks on a different overlay stack need their own
+alpha-compositing path for the same result.
+
 ## Populating tabs and settings
 
 `menu_look::layout` carries larpcity's own arrangement as the reference:
