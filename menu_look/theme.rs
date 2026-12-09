@@ -49,8 +49,13 @@ pub struct Theme {
     pub text_dim: Rgb,
     /// The choice arrows ("<" ">") of rows that are not picked or dim.
     pub arrow: Rgb,
+    /// The list's scroll bar — the thin bar at the right while rows are
+    /// out of view (drawn translucent).
+    pub scrollbar: Rgb,
     /// The tab strip's idle blocks (drawn translucent).
     pub tab: Rgb,
+    /// The idle tabs' letters.
+    pub tab_text: Rgb,
     /// The shown tab's block.
     pub tab_active: Rgb,
     /// The shown tab's letters (usually [`Self::on_selection`]).
@@ -81,7 +86,9 @@ pub const THEMES: &[Theme] = &[
         text: WHITE,
         text_dim: DIM,
         arrow: WHITE,
+        scrollbar: WHITE,
         tab: WHITE,
+        tab_text: WHITE,
         tab_active: WHITE,
         tab_active_text: INK,
         switch_off: (0x8F, 0x7B, 0x96),
@@ -103,7 +110,9 @@ pub const THEMES: &[Theme] = &[
         text: WHITE,
         text_dim: (0x9A, 0xA1, 0xAD),
         arrow: (0xF4, 0x5D, 0x8C),
+        scrollbar: (0xE8, 0xEA, 0xF0),
         tab: (0xE8, 0xEA, 0xF0),
+        tab_text: (0xFF, 0xFF, 0xFF),
         tab_active: (0xF4, 0x5D, 0x8C),
         tab_active_text: (0x22, 0x10, 0x16),
         switch_off: (0x5A, 0x60, 0x6C),
@@ -125,7 +134,9 @@ pub const THEMES: &[Theme] = &[
         text: WHITE,
         text_dim: (0x8F, 0xA3, 0xBC),
         arrow: (0x5E, 0xC8, 0xFF),
+        scrollbar: (0xC9, 0xD6, 0xE8),
         tab: (0xC9, 0xD6, 0xE8),
+        tab_text: (0xFF, 0xFF, 0xFF),
         tab_active: (0x5E, 0xC8, 0xFF),
         tab_active_text: (0x0B, 0x18, 0x2E),
         switch_off: (0x3A, 0x4A, 0x66),

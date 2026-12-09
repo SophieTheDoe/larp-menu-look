@@ -63,8 +63,10 @@ changes, tab switches all show up on the next frame).
 `menu_look::theme::Theme` covers every colour: the four-corner
 `background` gradient, `accent` (help rule, pending dot, notes, switch-on
 track, reset line), `selection` (picked-row gradient), `on_selection`,
-`text`/`text_dim`, `arrow` (the "<" ">" chevrons), `tab`/`tab_active`/
-`tab_active_text`, the switch track colours, `knob`, `reset_background`.
+`text`/`text_dim`, `arrow` (the "<" ">" chevrons), `scrollbar` (the
+list's scroll bar), `tab`/`tab_text`/`tab_active`/`tab_active_text` (idle
+block + letters, shown block + letters), the switch
+track colours, `knob`, `reset_background`.
 
 Shipped presets (`menu_look::theme_names()`): `larpcity` (the reference
 plum look), `graphite` (dark grey background, reddish-pink accent, pink

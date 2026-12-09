@@ -711,7 +711,7 @@ pub(crate) fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)
             if active {
                 theme.tab_active_text
             } else {
-                theme.text
+                theme.tab_text
             },
         );
     }
@@ -897,7 +897,7 @@ pub(crate) fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)
         let shown = (bottom - top) / total;
         let t0 = top + (bottom - top) * (scroll / total);
         let t1 = (t0 + (bottom - top) * shown).min(bottom);
-        c.rect(bx0, geo.y(t0), bx1, geo.y(t1), theme.text, 0.3, true);
+        c.rect(bx0, geo.y(t0), bx1, geo.y(t1), theme.scrollbar, 0.3, true);
     }
 
     // The help on the right: the title level with the first heading, an accent line under it,

@@ -26,7 +26,7 @@ the theme to look like before writing anything — brand/favourite colours,
 a mood (dark/light, neon/muted), a game or site to match, or an existing
 preset to nudge. Every colour the painter uses is a field on `Theme`
 (`background` 4-corner gradient, `accent`, `selection`, `on_selection`,
-`text`/`text_dim`, `arrow`, `tab`/`tab_active`/`tab_active_text`,
+`text`/`text_dim`, `arrow`, `scrollbar`, `tab`/`tab_text`/`tab_active`/`tab_active_text`,
 `switch_off`/`switch_off_picked`, `knob`, `reset_background`), so their
 colours can replace or join the shipped presets as new `Theme` literals.
 If they only want the shipped looks, change nothing.
