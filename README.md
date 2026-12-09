@@ -18,7 +18,11 @@ apply logic. You translate your menu state into a `View` and the painter
 draws it — reorder or rename freely, the look follows.
 
 > **Porting with an AI agent?** See `AGENTS.md` — it tells the agent to
-> ask whether you want one theme or multiple before wiring the menu.
+> ask two things before wiring: (1) one theme or multiple (the three
+> `THEMES` presets are templates — trim to a single literal for one), and
+> (2) whether to customize the colours, and if so what the theme should
+> look like (brand colours, mood, a reference) before writing custom
+> `Theme` literals.
 
 ## Contents
 
