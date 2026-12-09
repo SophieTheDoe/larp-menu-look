@@ -131,6 +131,54 @@ fn classic_show(_state: &YourMenuState) -> bool {
 // Key toggle while the menu is open (larp uses M): `menu_look::toggle()`.
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// 5. INPUT — the larpcity control map (full contract: CONTROLS.md). The
+//    painted look assumes these actions and nothing else:
+//
+//      keyboard          pad
+//      -------           ---------------------------
+//      Up/Down           D-pad / left stick   -> move row
+//      Left/Right        D-pad / left stick   -> step the value
+//      Enter             A                    -> chooser (>2 values) / step
+//      Esc               B                    -> back / close
+//      Q, E, PgUp, PgDn  LB, RB                -> previous / next tab
+//      Space             X                    -> reset row to default
+//      F                 Y                    -> "reset the tab?" overlay
+//      F10               View+Menu chord      -> open / close
+//
+//    Semantics that matter:
+//      - LEFT/RIGHT never switch tabs — they step the hovered value,
+//        wrapping through `default` + every choice.
+//      - CONFIRM opens the chooser only when the row has >2 values
+//        (default + choices) and is not env-fixed; inside it UP/DOWN move,
+//        CONFIRM takes, BACK cancels — LEFT/RIGHT do nothing there.
+//      - RESET_ALL shows `ask_reset`; CONFIRM=yes, BACK=no, nothing else.
+//      - An env-fixed row ignores value actions and shows a note.
+//      - `pad` (above) follows the last device used so foot buttons
+//        draw pad glyphs vs keyboard names.
+//
+//    Plumbing (CONTROLS.md has the full contract):
+//      - Feed act_on pressed EDGES (`held & !held_last`), not levels;
+//        only UP/DOWN/LEFT/RIGHT auto-repeat (350 ms, then every 90 ms).
+//      - Swallow the closing press so it can't leak into the game.
+//      - While the menu is open the game gets no pad/keys at all.
+// ---------------------------------------------------------------------------
+
+// The menu's action bits, however your fork names them — keep the same
+// nine actions: UP, DOWN, LEFT, RIGHT, CONFIRM, BACK, PREV_PAGE,
+// NEXT_PAGE, RESET, RESET_ALL, TOGGLE.
+//
+// fn act_on(state: &mut YourMenuState, act: u32) {
+//     // 1. ask_reset up? CONFIRM resets the tab's non-env rows, BACK cancels.
+//     // 2. choosing (edit) open? UP/DOWN cycle picks, CONFIRM apply, BACK cancel.
+//     // 3. UP/DOWN -> cursor; PREV/NEXT_PAGE -> tab;
+//     //    RESET_ALL -> ask_reset = true;
+//     //    CONFIRM && values > 2 && !env_fixed -> open chooser;
+//     //    LEFT|RIGHT|CONFIRM|RESET -> step (LEFT back, others forward;
+//     //      RESET -> default; env-fixed -> note instead);
+//     //    BACK -> close.
+// }
+
 // Suppress dead-code noise for the skeleton.
 #[allow(dead_code)]
 fn unused(_: Control, _: Line) {}

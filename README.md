@@ -82,6 +82,9 @@ settings' keys where they make sense; tested settings that fit nowhere
 can go under an "Other" section like larpcity does.
 `TABS-EXAMPLE.md` is a worked example: a complete 8-tab arrangement
 for a ~100-option fork, including how untested settings were placed.
+`CONTROLS.md` specifies the larpcity input map (which action each key
+and pad button drives) and `DESCRIPTIONS.md` how to write `about` texts
+and choice names.
 
 `view::build(title, tabs, tab, cursor, options, choosing, notes,
 foot_note, pad, ask_reset, see, text)` flattens a `Tab`/`Section`/`Row`
