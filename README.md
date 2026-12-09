@@ -17,6 +17,9 @@ keeps its own tabs, sections, rows, settings table, input handling and
 apply logic. You translate your menu state into a `View` and the painter
 draws it — reorder or rename freely, the look follows.
 
+> **Porting with an AI agent?** See `AGENTS.md` — it tells the agent to
+> ask whether you want one theme or multiple before wiring the menu.
+
 ## Contents
 
 | File | Goes to | What it is |
