@@ -70,9 +70,11 @@ name, `cycle_theme()` steps through. The choice persists as
 `menu_theme = <name>` in the same ini as `menu_look`.
 
 **The switcher is built in.** `view::ensure_theme_row(&mut tabs)` inserts
-a "Theme" choice row into the Display tab's Menu section (created if
-missing) whenever `theme_names()` has more than one entry — forks that
-ship a single theme never see it. Call it each frame before `view::build`,
+a "Theme" choice row at the **top** of the Display tab's Menu section
+(created if missing) whenever `theme_names()` has more than one entry —
+and pins that section to the **bottom** of the tab, so the look's own
+options always come last: Theme, then the fork's rows ("Menu style",
+see-through, text size). Forks that ship a single theme never see it. Call it each frame before `view::build`,
 then in the value-changed path check `menu_look::row_activated(&row.label)`
 before normal dispatch: a hit cycles the theme, anything else falls
 through. Two lines and every fork gets user-facing theme switching for

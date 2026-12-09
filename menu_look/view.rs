@@ -277,8 +277,11 @@ const THEME_HELP_TEXT: &str = "The painted look's colours.";
 /// Puts the built-in **Theme** row into `tabs` and returns whether it is
 /// there — call it every time the fork builds its tab spec, before
 /// [`build`]. When the fork ships more than one theme (`theme_names()`)
-/// the row appears in the **Display** tab's **Menu** section (created if
-/// missing). With a single theme — or no tabs — it removes any stale copy
+/// the row is inserted at the **top** of the **Display** tab's **Menu**
+/// section — and that section is moved to the **bottom** of the tab, so
+/// the look's own options always come last: Theme, then the fork's rows
+/// ("Menu style", see-through, text size, ...). The section is created if
+/// missing. With a single theme — or no tabs — it removes any stale copy
 /// and returns false, so forks that keep only one `Theme` literal in
 /// `theme::THEMES` never see the row and need no other changes.
 ///
@@ -317,7 +320,15 @@ pub fn ensure_theme_row(tabs: &mut [Tab]) -> bool {
             tab.sections.len() - 1
         }
     };
-    tab.sections[sec_i].rows.push(
+    // The look's own options always sit at the bottom of the Display
+    // tab: move the Menu section last, Theme row on top, the fork's
+    // look rows ("Menu style", see-through, text size, ...) below it.
+    if sec_i + 1 != tab.sections.len() {
+        let section = tab.sections.remove(sec_i);
+        tab.sections.push(section);
+    }
+    tab.sections.last_mut().unwrap().rows.insert(
+        0,
         Row::choice(
             THEME_ROW_LABEL,
             super::theme::theme_names(),

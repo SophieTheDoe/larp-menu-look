@@ -13,8 +13,9 @@ want **before** wiring the menu:
 
 - **Multiple themes** — keep `THEMES` as shipped (or add their own
   `Theme` literals). `view::ensure_theme_row` then shows a "Theme" row
-  in the Display tab's Menu section automatically; the fork only needs
-  the two documented hooks.
+  at the top of the Display tab's Menu section and pins that section to
+  the bottom of the tab — the look's own options always come last; the
+  fork only needs the two documented hooks.
 - **One theme** — trim `THEMES` to a single literal (keep `larpcity` at
   index 0 as the default). The Theme row disappears on its own; do not
   add theme-switching UI by hand.

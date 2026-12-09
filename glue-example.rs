@@ -28,24 +28,22 @@ fn tabs(state: &YourMenuState) -> Vec<Tab> {
     vec![
         Tab {
             name: "Display".into(),
-            sections: vec![Section {
-                title: "Output".into(),
-                rows: vec![
-                    Row::choice("Resolution", vec!["1280x720".into(), "1920x1080".into()], 1)
-                        .help("Resolution", "The output size the picture is drawn at."),
-                    Row::switch("Frame rate cap", true)
-                        .help("Frame rate cap", "Limits the title's frame rate."),
-                ],
-            }],
-        },
-        Tab {
-            name: "Menu".into(),
-            sections: vec![Section {
-                title: "Menu".into(),
-                rows: vec![
-                    // The fork's own rows for the look itself live here (or in
-                    // the fork's classic menu — either works):
-                    Row::choice(
+            sections: vec![
+                Section {
+                    title: "Output".into(),
+                    rows: vec![
+                        Row::choice("Resolution", vec!["1280x720".into(), "1920x1080".into()], 1)
+                            .help("Resolution", "The output size the picture is drawn at."),
+                        Row::switch("Frame rate cap", true)
+                            .help("Frame rate cap", "Limits the title's frame rate."),
+                    ],
+                },
+                // The look's own rows live in Display → Menu, like larpcity's
+                // LAYOUT (style/see/text/...); ensure_theme_row appends the
+                // built-in "Theme" row to this same section:
+                Section {
+                    title: "Menu".into(),
+                    rows: vec![Row::choice(
                         "Menu style",
                         vec!["<fork name>".into(), "Larpcity".into()],
                         usize::from(menu_look::active()),
@@ -53,11 +51,15 @@ fn tabs(state: &YourMenuState) -> Vec<Tab> {
                     .help(
                         "Menu style",
                         "The fork's own menu, or the Larpcity painted look.",
-                    ),
-                    // NO "Theme" row here — view::ensure_theme_row adds the
-                    // built-in one to the Display tab's Menu section whenever
-                    // the fork ships more than one theme.
-                ],
+                    )],
+                },
+            ],
+        },
+        Tab {
+            name: "Controls".into(),
+            sections: vec![Section {
+                title: "Pad".into(),
+                rows: vec![Row::switch("Invert Y", false)],
             }],
         },
     ]
