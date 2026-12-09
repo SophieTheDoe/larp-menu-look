@@ -80,6 +80,8 @@ name, `cycle_theme()` steps through. The choice persists as
 A fork copies the table (or parts), renames freely, and lists *its own*
 settings' keys where they make sense; tested settings that fit nowhere
 can go under an "Other" section like larpcity does.
+`TABS-EXAMPLE.md` is a worked example: a complete 8-tab arrangement
+for a ~100-option fork, including how untested settings were placed.
 
 `view::build(title, tabs, tab, cursor, options, choosing, notes,
 foot_note, pad, ask_reset, see, text)` flattens a `Tab`/`Section`/`Row`
