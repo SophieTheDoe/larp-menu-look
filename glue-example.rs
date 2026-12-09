@@ -39,8 +39,9 @@ fn tabs(state: &YourMenuState) -> Vec<Tab> {
                     ],
                 },
                 // The look's own rows live in Display → Menu, like larpcity's
-                // LAYOUT (style/see/text/...); ensure_theme_row appends the
-                // built-in "Theme" row to this same section:
+                // LAYOUT (style/see/text/...); ensure_look_rows puts the
+                // built-in "Background transparency" + "Theme" rows on top
+                // of this same section:
                 Section {
                     title: "Menu".into(),
                     rows: vec![Row::choice(
@@ -86,12 +87,14 @@ fn pad_used(state: &YourMenuState) -> bool {
 
 pub fn show_menu(state: &YourMenuState, cursor: usize) -> bool {
     let mut tabs = tabs(state);
-    // Built-in theme switcher: adds the "Theme" row to the Display tab's
-    // Menu section whenever the fork ships >1 theme; false when there is
-    // nothing to switch. Call it every frame before `view::build` — the
-    // spec is rebuilt per frame anyway, and this keeps the row's value
-    // (the active theme) fresh.
-    let _themed = view::ensure_theme_row(&mut tabs);
+    // Built-in look rows: pins the Display tab's Menu section to the
+    // bottom and puts "Background transparency" (always) + "Theme" (when
+    // the fork ships >1 theme) on top of it. Call it every frame before
+    // `view::build` — the spec is rebuilt per frame anyway, and this
+    // keeps the rows' values (the active theme, the see-through pick)
+    // fresh. `view::build` applies the transparency pick to `see`
+    // itself, so the `see` argument below only matters on "Default".
+    let _themed = view::ensure_look_rows(&mut tabs);
     let v: View = view::build(
         "SETTINGS", // the look's title
         &tabs,
@@ -132,12 +135,13 @@ fn classic_show(_state: &YourMenuState) -> bool {
 //      Row { label: "Menu style", values: ["<fork>", "Larpcity"], ... }
 //      on change: menu_look::set_active(value == "Larpcity")
 //
-//    The Theme row is automatic — in the fork's value-changed path, BEFORE
-//    normal dispatch, intercept the built-in row by label:
+//    The built-in rows are automatic — in the fork's value-changed path,
+//    BEFORE normal dispatch, intercept them by label:
 //
-//      if let Some(name) = menu_look::row_activated(&row.label) {
-//          // theme cycled to `name` — persist and stop; the row is not a
-//          // fork setting, so nothing else should run for it.
+//      if menu_look::row_activated(&row.label) {
+//          // a built-in row ("Background transparency" or "Theme") just
+//          // cycled — persist and stop; they are not fork settings, so
+//          // nothing else should run for them.
 //          menu_look::save(&menu_look_ini_path);
 //          return;
 //      }

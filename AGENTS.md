@@ -12,10 +12,11 @@ and `CONTROLS.md` before wiring input.
 want **before** wiring the menu:
 
 - **Multiple themes** — keep `THEMES` as shipped (or add their own
-  `Theme` literals). `view::ensure_theme_row` then shows a "Theme" row
-  at the top of the Display tab's Menu section and pins that section to
-  the bottom of the tab — the look's own options always come last; the
-  fork only needs the two documented hooks.
+  `Theme` literals). `view::ensure_look_rows` then shows a "Theme" row
+  in the Display tab's Menu section (below the always-present
+  "Background transparency" row) and pins that section to the bottom of
+  the tab — the look's own options always come last; the fork only
+  needs the two documented hooks.
 - **One theme** — trim `THEMES` to a single literal (keep `larpcity` at
   index 0 as the default). The Theme row disappears on its own; do not
   add theme-switching UI by hand.
@@ -48,11 +49,13 @@ Do not decide either silently — they change what the fork's users see.
 3. One "Menu style" row in the fork's existing menu → `set_active`;
    `load`/`save` the ini the fork picks (larp uses `menu_style.ini` beside
    `settings.ini`).
-4. `view::ensure_theme_row(&mut tabs)` before every `view::build`;
+4. `view::ensure_look_rows(&mut tabs)` before every `view::build`;
    `row_activated(&row.label)` first in the value-changed path.
    **The Theme row exists only when `theme_names()` has more than one
    entry** — with a single `Theme` literal it injects nothing and returns
-   false. Never add theme UI by hand; the count check is the whole rule.
+   false. The "Background transparency" row is always injected (it is
+   not theme-dependent). Never add either row by hand; the count check
+   is the whole rule for Theme.
 5. `show_if_active(&view)` before the fork's classic panel, every frame
    while the menu is open — the `View` is a snapshot, each call refreshes
    the picture.
@@ -72,8 +75,10 @@ Do not decide either silently — they change what the fork's users see.
   every control.
 - `options`/`choosing` drive the value-picker list under the help pane;
   `ask_reset` swaps the whole picture for the "reset the tab?" overlay.
-- `see` 0..=100 = background see-through (needs the blend pass);
-  `text` 1.0 = the 1920x1080 reference size.
+- `see` 0..=100 = background see-through (needs the blend pass) —
+  `view::build` overrides it with the "Background transparency" row's
+  pick unless that row is on "Default"; `text` 1.0 = the 1920x1080
+  reference size.
 - `chinese` flips font fallback + disables uppercasing — set it from the
   fork's i18n when CJK is active.
 - `pad` picks foot-button glyphs: keyboard/mouse column vs pad letters —
@@ -85,11 +90,12 @@ Do not decide either silently — they change what the fork's users see.
 - **Do not draw both looks at once** — they share the overlay's single
   middle slot; `show_if_active` returning false means show the classic
   panel, never both.
-- **`ensure_theme_row` is per-frame** — the spec is rebuilt each frame;
-  skipping it leaves a stale theme name on the row.
-- **The Theme row is not a fork setting** — its value lives in
-  `menu_look::theme`; `row_activated` must run *before* the fork's own
-  value dispatch or the fork will write a bogus setting.
+- **`ensure_look_rows` is per-frame** — the spec is rebuilt each frame;
+  skipping it leaves stale row values and can drop the built-in rows.
+- **The built-in rows are not fork settings** — their values live in
+  `menu_look::style`/`menu_look::theme`; `row_activated` must run
+  *before* the fork's own value dispatch or the fork will write bogus
+  settings.
 - **`Words.buttons` glyphs assume larp's bindings** (Y reset-all, X
   reset, T tab, A select, B back). Forks with different keys see larp's
   labels — renaming words is data, changing glyphs is a painter change.

@@ -39,9 +39,9 @@ draws it — reorder or rename freely, the look follows.
 1. `mod menu_look;` beside the fork's settings module.
 2. One row in the fork's **existing** menu — "Menu style" cycling
    `[<fork name>, "Larpcity"]` — whose apply calls `menu_look::set_active`.
-   `menu_look::load`/`save` persist it (and `menu_theme`) to one ini the
-   fork picks. Theme switching needs no fork row: `view::ensure_theme_row`
-   + `theme::row_activated` (see *Theming*).
+   `menu_look::load`/`save` persist it (plus `menu_theme` and `menu_see`)
+   to one ini the fork picks. The look's own rows need no fork code:
+   `view::ensure_look_rows` + `view::row_activated` (see *Theming*).
 3. In the fork's show path: `if menu_look::show_if_active(&view) { return; }`
    before the fork's classic panel — `show` returns false when painting
    is unavailable, so the classic look is always the fallback.
@@ -75,24 +75,32 @@ appending a `Theme` literal to `THEMES`; `set_theme("name")` selects by
 name, `cycle_theme()` steps through. The choice persists as
 `menu_theme = <name>` in the same ini as `menu_look`.
 
-**The switcher is built in.** `view::ensure_theme_row(&mut tabs)` inserts
-a "Theme" choice row at the **top** of the Display tab's Menu section
-(created if missing) whenever `theme_names()` has more than one entry —
-and pins that section to the **bottom** of the tab, so the look's own
-options always come last: Theme, then the fork's rows ("Menu style",
-see-through, text size). Forks that ship a single theme never see it. Call it each frame before `view::build`,
-then in the value-changed path check `menu_look::row_activated(&row.label)`
-before normal dispatch: a hit cycles the theme, anything else falls
-through. Two lines and every fork gets user-facing theme switching for
-free.
+**The rows are built in.** `view::ensure_look_rows(&mut tabs)` pins the
+Display tab's Menu section to the **bottom** of the tab (created if
+missing) and puts the built-in rows on top of it, in this order:
+
+1. **Background transparency** — *always* present, whatever the theme
+   count: `Default` (the fork's own `see`), `50%`, `Clear`.
+   `view::build` applies the pick to `View.see` itself — the fork's
+   `see` argument only shows through on "Default". Persisted as
+   `menu_see`.
+2. **Theme** — only when `theme_names()` has more than one entry; cycles
+   the presets. Persisted as `menu_theme`.
+
+then the fork's own look rows ("Menu style", text size, ...). Call it
+each frame before `view::build`, then in the value-changed path check
+`menu_look::row_activated(&row.label)` before normal dispatch: a hit
+cycles the built-in setting, anything else falls through. Two lines and
+every fork gets user-facing theme switching *and* background
+transparency for free.
 
 **Want only one theme?** Trim `THEMES` in `theme.rs` to a single `Theme`
 literal (and keep `larpcity` as index 0 — it is the default). With one
-entry `theme_names()` has length 1, `ensure_theme_row` injects nothing,
-`cycle_theme`/`row_activated` are inert, and `menu_theme` in the ini is
-harmless — no other code changes needed. The three shipped presets are
-templates: keep the ones you like, delete the rest, or write your own
-`Theme` literals.
+entry `theme_names()` has length 1, the Theme row is never injected,
+`cycle_theme` is inert, and `menu_theme` in the ini is harmless — the
+Background transparency row and everything else is unchanged. The three
+shipped presets are templates: keep the ones you like, delete the rest,
+or write your own `Theme` literals.
 
 ## Populating tabs and settings
 
@@ -183,7 +191,7 @@ is a small `Words`/painter change per fork, not a patch-level one.
 3. **Glue + the menu toggle** (see `glue-example.rs`):
    - *Toggle row*: one row in the fork's existing menu calling
      `set_active`; persist with `load`/`save` on an ini path the fork
-     picks. Theme switching: `view::ensure_theme_row(&mut tabs)` before
+     picks. Built-in rows: `view::ensure_look_rows(&mut tabs)` before
      `view::build`, `row_activated(&row.label)` in the value-changed path.
    - *Show path*: `menu_look::show_if_active(&view)` before the fork's
      classic panel; both looks share `overlay::hide()` on close.

@@ -5,13 +5,16 @@
 //! The look's colours, as a theme the fork can switch.
 //!
 //! [`theme`] is the active one (default: `larpcity`, the reference look).
-//! Switching is built in: [`crate::view::ensure_theme_row`] shows a
+//! Switching is built in: [`crate::view::ensure_look_rows`] shows a
 //! "Theme" row whenever [`THEMES`] holds more than one entry, and
-//! [`row_activated`] consumes its changes; `style`'s ini persists the
-//! choice (`menu_theme`). To ship a single theme, trim [`THEMES`] to one
-//! literal — the row disappears on its own. Adding a theme is a [`Theme`]
+//! [`crate::view::row_activated`] consumes its changes; `style`'s ini
+//! persists the choice (`menu_theme`). To ship a single theme, trim
+//! [`THEMES`] to one literal — the row disappears on its own (the
+//! "Background transparency" row stays). Adding a theme is a [`Theme`]
 //! literal in [`THEMES`] (and its name in [`theme_names`]' order — they
-//! are the same list).
+//! are the same list). [`row_activated`] is the theme-only half of the
+//! hook; prefer [`crate::view::row_activated`], which also covers the
+//! background-transparency row.
 
 use std::sync::atomic::{AtomicU8, Ordering};
 
@@ -198,7 +201,7 @@ pub fn theme_index() -> usize {
 /// The built-in theme row's activation hook: call it from the fork's
 /// "row value changed" path *before* the fork's own dispatch. When `label`
 /// is [`super::view::THEME_ROW_LABEL`] (the row
-/// [`super::view::ensure_theme_row`] inserts) it steps to the next theme
+/// [`super::view::ensure_look_rows`] inserts) it steps to the next theme
 /// and returns the new name; any other label returns `None` and the fork
 /// handles the row itself. Persist with `style::save` like any other change.
 pub fn row_activated(label: &str) -> Option<&'static str> {

@@ -23,11 +23,12 @@
 //! 1. `mod menu_look;` beside the fork's settings module.
 //! 2. One row in the fork's EXISTING menu — "Menu style" cycling
 //!    `[<fork name>, "Larpcity"]` — whose apply calls
-//!    [`set_active`]. Theme switching is built in: call
-//!    [`view::ensure_theme_row`] on the tab spec each frame (it adds a
-//!    "Theme" row to the Display tab's Menu section whenever the fork
-//!    ships more than one theme) and check row labels with
-//!    [`theme::row_activated`] in the value-changed path. At startup call
+//!    [`set_active`]. The look's own options are built in: call
+//!    [`view::ensure_look_rows`] on the tab spec each frame (it pins the
+//!    Display tab's Menu section to the bottom with a "Background
+//!    transparency" row — always — and a "Theme" row when the fork ships
+//!    more than one theme) and check row labels with
+//!    [`view::row_activated`] in the value-changed path. At startup call
 //!    [`load`] on a small ini the fork picks; call [`save`] on change or
 //!    exit.
 //! 3. In the fork's menu show path:
@@ -58,12 +59,11 @@ pub mod view;
 
 pub use style::{active, load, save, set_active, toggle};
 pub use theme::{
-    cycle_theme, row_activated, set_theme, theme, theme_index, theme_name, theme_names, Theme,
-    THEMES,
+    cycle_theme, set_theme, theme, theme_index, theme_name, theme_names, Theme, THEMES,
 };
 pub use view::{
-    build, ensure_theme_row, Control, Line, Row, Section, Tab, View, Words, DEFAULT_CREDIT,
-    THEME_ROW_LABEL,
+    build, ensure_look_rows, row_activated, Control, Line, Row, Section, Tab, View, Words,
+    BACKGROUND_ROW_LABEL, BACKGROUND_VALUES, DEFAULT_CREDIT, THEME_ROW_LABEL,
 };
 
 use std::sync::Arc;

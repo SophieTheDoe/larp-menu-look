@@ -256,7 +256,9 @@ pub fn build(
         foot_note,
         pad,
         ask_reset,
-        see,
+        // The built-in "Background transparency" row overrides the fork's
+        // `see` when it is not on "Default" — forks need no extra wiring.
+        see: super::style::see_override().unwrap_or(see),
         text,
         words: View::english_words(), // or your localized Words
         credit: DEFAULT_CREDIT.into(),
@@ -266,41 +268,61 @@ pub fn build(
 // ------------------------------------------------------------- theme row
 
 /// The label of the built-in theme switcher row — see
-/// [`ensure_theme_row`]. Compare a row's label against this (or call
-/// [`super::theme::row_activated`]) in the fork's value-changed path.
+/// [`ensure_look_rows`]. Compare a row's label against this (or call
+/// [`row_activated`]) in the fork's value-changed path.
 pub const THEME_ROW_LABEL: &str = "Theme";
+
+/// The label of the built-in background-transparency row — see
+/// [`ensure_look_rows`]. Always present (it does not depend on the theme
+/// count) and always the Menu section's first row.
+pub const BACKGROUND_ROW_LABEL: &str = "Background transparency";
+
+/// The background row's values, in order: the fork's own `see`, half
+/// see-through, and the game fully showing through.
+pub const BACKGROUND_VALUES: [&str; 3] = ["Default", "50%", "Clear"];
 
 /// The theme row's help-pane words.
 const THEME_HELP_TITLE: &str = "Theme";
 const THEME_HELP_TEXT: &str = "The painted look's colours.";
 
-/// Puts the built-in **Theme** row into `tabs` and returns whether it is
-/// there — call it every time the fork builds its tab spec, before
-/// [`build`]. When the fork ships more than one theme (`theme_names()`)
-/// the row is inserted at the **top** of the **Display** tab's **Menu**
-/// section — and that section is moved to the **bottom** of the tab, so
-/// the look's own options always come last: Theme, then the fork's rows
-/// ("Menu style", see-through, text size, ...). The section is created if
-/// missing. With a single theme — or no tabs — it removes any stale copy
-/// and returns false, so forks that keep only one `Theme` literal in
-/// `theme::THEMES` never see the row and need no other changes.
+/// The background row's help-pane words.
+const BACKGROUND_HELP_TITLE: &str = "Background transparency";
+const BACKGROUND_HELP_TEXT: &str = "How much of the game shows through the menu.";
+
+/// Puts the built-in look rows into `tabs` and returns whether the Theme
+/// row is there — call it every time the fork builds its tab spec, before
+/// [`build`]. The **Display** tab's **Menu** section is moved to the
+/// **bottom** of the tab (created if missing) so the look's own options
+/// always come last, and it always starts with the built-in rows:
 ///
-/// The row is plain spec data: it draws as a choice cycling
-/// `theme_names()` with the active theme selected, and its value lives in
-/// `menu_look::theme` — not in the fork's settings. In the fork's
-/// value-changed path, check the row's label with
-/// [`super::theme::row_activated`] *before* normal dispatch: a hit cycles
-/// the theme (persist via `style::save`), anything else falls through to
-/// the fork's own handling.
-pub fn ensure_theme_row(tabs: &mut [Tab]) -> bool {
+///   - **Background transparency** — always present, whatever the theme
+///     count: Default (the fork's own `see`), 50%, Clear.
+///     [`build`] applies the pick to `View.see` itself.
+///   - **Theme** — only when the fork ships more than one theme
+///     (`theme_names()`); cycles the presets.
+///
+/// then the fork's own look rows ("Menu style", text size, ...).
+///
+/// Both rows are plain spec data living in `menu_look`'s state, not the
+/// fork's settings. In the fork's value-changed path, check the row's
+/// label with [`row_activated`] *before* normal dispatch: a hit cycles
+/// the built-in state (persist via `style::save`), anything else falls
+/// through to the fork's own handling. With a single theme the Theme row
+/// is simply absent — forks that keep one `Theme` literal in
+/// `theme::THEMES` still get the transparency row and need no other
+/// changes.
+pub fn ensure_look_rows(tabs: &mut [Tab]) -> bool {
     for tab in tabs.iter_mut() {
         for section in &mut tab.sections {
-            section.rows.retain(|row| row.label != THEME_ROW_LABEL);
+            section
+                .rows
+                .retain(|row| row.label != THEME_ROW_LABEL && row.label != BACKGROUND_ROW_LABEL);
         }
     }
-    if tabs.is_empty() || super::theme::theme_names().len() < 2 {
+    if tabs.is_empty() {
         return false;
     }
+    let themed = super::theme::theme_names().len() >= 2;
     let tab_i = tabs
         .iter()
         .position(|t| t.name.eq_ignore_ascii_case("display"))
@@ -321,20 +343,46 @@ pub fn ensure_theme_row(tabs: &mut [Tab]) -> bool {
         }
     };
     // The look's own options always sit at the bottom of the Display
-    // tab: move the Menu section last, Theme row on top, the fork's
-    // look rows ("Menu style", see-through, text size, ...) below it.
+    // tab: move the Menu section last, the built-in rows on top
+    // (transparency first, then Theme), the fork's rows below them.
     if sec_i + 1 != tab.sections.len() {
         let section = tab.sections.remove(sec_i);
         tab.sections.push(section);
     }
-    tab.sections.last_mut().unwrap().rows.insert(
+    let rows = &mut tab.sections.last_mut().unwrap().rows;
+    rows.insert(
         0,
         Row::choice(
-            THEME_ROW_LABEL,
-            super::theme::theme_names(),
-            super::theme::theme_index(),
+            BACKGROUND_ROW_LABEL,
+            BACKGROUND_VALUES.map(str::to_owned).to_vec(),
+            super::style::see_index(),
         )
-        .help(THEME_HELP_TITLE, THEME_HELP_TEXT),
+        .help(BACKGROUND_HELP_TITLE, BACKGROUND_HELP_TEXT),
     );
-    true
+    if themed {
+        rows.insert(
+            1,
+            Row::choice(
+                THEME_ROW_LABEL,
+                super::theme::theme_names(),
+                super::theme::theme_index(),
+            )
+            .help(THEME_HELP_TITLE, THEME_HELP_TEXT),
+        );
+    }
+    themed
+}
+
+/// The built-in rows' activation hook: call it from the fork's "row
+/// value changed" path *before* the fork's own dispatch. When `label` is
+/// [`BACKGROUND_ROW_LABEL`] or [`THEME_ROW_LABEL`] (the rows
+/// [`ensure_look_rows`] inserts) it steps that setting and returns true;
+/// any other label returns false and the fork handles the row itself.
+/// Persist with `style::save` like any other change.
+pub fn row_activated(label: &str) -> bool {
+    if label == BACKGROUND_ROW_LABEL {
+        super::style::cycle_see();
+        return true;
+    }
+    super::theme::row_activated(label).is_some()
 }
