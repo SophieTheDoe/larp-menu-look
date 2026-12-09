@@ -2,7 +2,8 @@
 
 This repo is a drop-in module (`menu_look/`) plus docs for giving a
 larp-family fork the painted F10 menu look. If you are an agent doing the
-port, read `README.md` first — the fork edits are deliberately small.
+port, read `README.md` first — the fork edits are deliberately small —
+and `CONTROLS.md` before wiring input.
 
 ## Before you start: ask about themes
 
@@ -24,18 +25,63 @@ Do not decide this silently — it changes what the fork's users see.
 
 1. Copy `menu_look/` into the fork's settings sources; `mod menu_look;`.
    Fix the `larp_gpu` crate name in `mod.rs` if the fork names it
-   differently.
+   differently (it is the only external path the module calls:
+   `larp_gpu::overlay::show_painted`).
 2. Apply `overlay-painted.patch` to the fork's `overlay.rs` (or splice
    by hand per README §"Applying to a fork"; skip `mod painted;` and any
-   existing `panels` module).
+   existing `panels` module). The `blend` pass needs `host::compile`,
+   `host.rtv`, `host.upload_buffer`, `hostmem::Pool::Upload`,
+   `hdr::{hdr_active, paper_white}`, `host::transition` — stub the HDR
+   helpers (`-> false` / `-> 0.0`) if the fork lacks them.
 3. One "Menu style" row in the fork's existing menu → `set_active`;
-   `load`/`save` the ini the fork picks.
+   `load`/`save` the ini the fork picks (larp uses `menu_style.ini` beside
+   `settings.ini`).
 4. `view::ensure_theme_row(&mut tabs)` before every `view::build`;
    `row_activated(&row.label)` first in the value-changed path.
-5. `show_if_active(&view)` before the fork's classic panel.
-6. `cargo check` both crates; verify in game (F10 → tabs, help pane,
-   foot buttons; `see` slider needs the blend pass — check the log for
-   "overlay: no blend pass").
+5. `show_if_active(&view)` before the fork's classic panel, every frame
+   while the menu is open — the `View` is a snapshot, each call refreshes
+   the picture.
+6. `cargo check -p <gpu-crate>` then `-p <hle-crate>`; verify in game.
+
+## View contract cheat-sheet
+
+`View` is paint-only data — the fork fills it from its own menu state:
+
+- `lines` is flattened by `view::build` from `Tab`/`Section`/`Row`;
+  `picked` is an index into `lines` (headings count there), while the
+  fork's `cursor` counts **rows only, headings excluded**.
+- `Row.values` must be non-empty — `build` indexes `values[at]`.
+- `notes` lines split at `\t`: left = accent warning, right = plain text.
+- `foot_note` is for menu notes only ("takes effect at next start",
+  env-fixed hints) — never control hints; the foot buttons already show
+  every control.
+- `options`/`choosing` drive the value-picker list under the help pane;
+  `ask_reset` swaps the whole picture for the "reset the tab?" overlay.
+- `see` 0..=100 = background see-through (needs the blend pass);
+  `text` 1.0 = the 1920x1080 reference size.
+- `chinese` flips font fallback + disables uppercasing — set it from the
+  fork's i18n when CJK is active.
+- `pad` picks foot-button glyphs: keyboard/mouse column vs pad letters —
+  set from whichever device produced the *last* menu input.
+- `credit` defaults to `DEFAULT_CREDIT` via `view::build`; keep it.
+
+## Common pitfalls
+
+- **Do not draw both looks at once** — they share the overlay's single
+  middle slot; `show_if_active` returning false means show the classic
+  panel, never both.
+- **`ensure_theme_row` is per-frame** — the spec is rebuilt each frame;
+  skipping it leaves a stale theme name on the row.
+- **The Theme row is not a fork setting** — its value lives in
+  `menu_look::theme`; `row_activated` must run *before* the fork's own
+  value dispatch or the fork will write a bogus setting.
+- **`Words.buttons` glyphs assume larp's bindings** (Y reset-all, X
+  reset, T tab, A select, B back). Forks with different keys see larp's
+  labels — renaming words is data, changing glyphs is a painter change.
+- **Mouse = keyboard column** — clicks run keyboard actions; there is no
+  third glyph set.
+- **`overlay-before.rs` is the patch pre-image**, not a file to ship;
+  `overlay/panels.rs` is needed only if the fork lacks `overlay::panels`.
 
 ## Rules
 
@@ -43,5 +89,5 @@ Do not decide this silently — it changes what the fork's users see.
   in-menu credit line (`View.credit` / `DEFAULT_CREDIT`) unless the
   implementer explicitly asks otherwise.
 - Never commit `.exe`/`.dll`/game assets; this repo is source + docs only.
-- The module assumes larp's input contract — read `CONTROLS.md` before
-  wiring pad/keyboard handling.
+- Do not run repo-wide `cargo fmt` inside a fork for this module — it is
+  plain data/painter code; match the surrounding style instead.
