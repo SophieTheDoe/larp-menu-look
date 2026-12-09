@@ -21,13 +21,15 @@ want **before** wiring the menu:
   add theme-switching UI by hand.
 
 Then ask a second question: **do they want to customize the colours?**
-The presets are starting points, not finals. If yes, offer to write
-custom `Theme` literals — every colour the painter uses is a field on
-`Theme` (`background` 4-corner gradient, `accent`, `selection`,
-`on_selection`, `text`/`text_dim`, `arrow`, `tab`/`tab_active`/
-`tab_active_text`, `switch_off`/`switch_off_picked`, `knob`,
-`reset_background`), so a fork's brand colours can replace or join the
-shipped presets. If they only want the shipped looks, change nothing.
+The presets are starting points, not finals. If yes, ask what they want
+the theme to look like before writing anything — brand/favourite colours,
+a mood (dark/light, neon/muted), a game or site to match, or an existing
+preset to nudge. Every colour the painter uses is a field on `Theme`
+(`background` 4-corner gradient, `accent`, `selection`, `on_selection`,
+`text`/`text_dim`, `arrow`, `tab`/`tab_active`/`tab_active_text`,
+`switch_off`/`switch_off_picked`, `knob`, `reset_background`), so their
+colours can replace or join the shipped presets as new `Theme` literals.
+If they only want the shipped looks, change nothing.
 
 Do not decide either silently — they change what the fork's users see.
 
