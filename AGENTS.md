@@ -20,7 +20,16 @@ want **before** wiring the menu:
   index 0 as the default). The Theme row disappears on its own; do not
   add theme-switching UI by hand.
 
-Do not decide this silently — it changes what the fork's users see.
+Then ask a second question: **do they want to customize the colours?**
+The presets are starting points, not finals. If yes, offer to write
+custom `Theme` literals — every colour the painter uses is a field on
+`Theme` (`background` 4-corner gradient, `accent`, `selection`,
+`on_selection`, `text`/`text_dim`, `arrow`, `tab`/`tab_active`/
+`tab_active_text`, `switch_off`/`switch_off_picked`, `knob`,
+`reset_background`), so a fork's brand colours can replace or join the
+shipped presets. If they only want the shipped looks, change nothing.
+
+Do not decide either silently — they change what the fork's users see.
 
 ## Port checklist
 
