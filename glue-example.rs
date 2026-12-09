@@ -86,12 +86,14 @@ pub fn show_menu(state: &YourMenuState, cursor: usize) -> bool {
     let v: View = view::build(
         "SETTINGS", // the look's title
         &tabs,
-        0,               // shown tab
-        cursor,          // cursor row within the tab
-        &[],             // (label, current) options under the help — may be empty
-        None,            // Some(i) while picking from `options`
-        vec![],          // notes: "warning\tplain help" per line
-        None,            // foot note, e.g. "takes effect at next start"
+        0,      // shown tab
+        cursor, // cursor row within the tab
+        &[],    // (label, current) options under the help — may be empty
+        None,   // Some(i) while picking from `options`
+        vec![], // notes: "warning\tplain help" per line
+        None,   // foot note: menu notes only, e.g. "takes effect
+        // at next start" — never control hints (the
+        // buttons already show them)
         pad_used(state), // last input was a gamepad (else keyboard/mouse)
         false,           // the "reset the tab?" overlay is up
         0,               // see-through 0..=100

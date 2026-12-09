@@ -68,6 +68,10 @@ look.
 - Foot buttons come from `View::english_words().buttons` — five slots:
   `(word, key-char)` right-to-left: `'Y'` reset-all, `'X'` reset,
   `'T'` tab turn, `'A'` select, `'B'` back. Empty word hides the button.
+- `View.foot_note` is for the menu's **note line only** — transient
+  messages ("set by the launch environment", "takes effect at next
+  start"). Never put control hints there: the foot buttons already
+  show every control, and a hint string duplicates them.
 
 ## Minimal `act_on` skeleton
 

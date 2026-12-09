@@ -72,6 +72,9 @@ pub struct View {
     /// The option the cursor is on while a value is chosen from the list.
     pub choosing: Option<usize>,
     pub notes: Vec<String>,
+    /// The foot's note line: menu notes only ("set by the launch
+    /// environment", "takes effect at next start") — never control
+    /// hints; the foot buttons already show every control.
     pub foot_note: Option<String>,
     pub pad: bool,
     pub ask_reset: bool,
