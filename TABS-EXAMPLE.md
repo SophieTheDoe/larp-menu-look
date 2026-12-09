@@ -9,7 +9,9 @@ anything genuinely unknowable falls into a final "Untested" tab.
 The pattern is fork-independent: `TESTED_TABS` + `GROUP_TABS` key lists,
 options keep the settings file's declaration order inside their tab,
 and `def.page` (the ini section) is untouched — tabs are a view-only
-grouping.
+grouping. Tab order follows larpcity's `LAYOUT`/`UNTESTED_TABS`: tested
+tabs first in larp's order, then the untested groups in larp's order
+(Quality, Shadows, Textures, Water and volumetrics).
 
 ## Display (tested)
 
@@ -54,21 +56,6 @@ grouping.
 | Ray-traced distant lights | `rt_lod_light_shadows` |
 | Ray-traced moving shadows | `rt_dynamic_shadows` |
 
-## Shadows (untested)
-
-| Option | Key |
-|---|---|
-| Sun shadow quality | `directional_shadow_quality` |
-| Local shadow quality | `local_shadow_quality` |
-| Sun screen-space shadows | `directional_screen_space_shadow_quality` |
-| Height-map shadow quality | `world_height_shadow_quality` |
-| See-through shadow quality | `shadow_alpha_shadow_quality` |
-| Tinted see-through shadows | `shadow_alpha_tinted_shadows` |
-| Grass shadows | `shadow_grass_shadows` |
-| Long shadows | `shadow_long_shadows` |
-| Particle shadows | `shadow_particle_shadows` |
-| Soft shadows | `shadow_soft_shadows` |
-
 ## Quality (untested)
 
 | Option | Key |
@@ -102,6 +89,21 @@ grouping.
 | Sharpening strength (adv.) | `sharpen_intensity` |
 | Asynchronous compute | `async_compute_enabled` |
 | Transfer queues | `transfer_queues_enabled` |
+
+## Shadows (untested)
+
+| Option | Key |
+|---|---|
+| Sun shadow quality | `directional_shadow_quality` |
+| Local shadow quality | `local_shadow_quality` |
+| Sun screen-space shadows | `directional_screen_space_shadow_quality` |
+| Height-map shadow quality | `world_height_shadow_quality` |
+| See-through shadow quality | `shadow_alpha_shadow_quality` |
+| Tinted see-through shadows | `shadow_alpha_tinted_shadows` |
+| Grass shadows | `shadow_grass_shadows` |
+| Long shadows | `shadow_long_shadows` |
+| Particle shadows | `shadow_particle_shadows` |
+| Soft shadows | `shadow_soft_shadows` |
 
 ## Textures (untested)
 
