@@ -50,6 +50,9 @@ Do not decide either silently — they change what the fork's users see.
    `settings.ini`).
 4. `view::ensure_theme_row(&mut tabs)` before every `view::build`;
    `row_activated(&row.label)` first in the value-changed path.
+   **The Theme row exists only when `theme_names()` has more than one
+   entry** — with a single `Theme` literal it injects nothing and returns
+   false. Never add theme UI by hand; the count check is the whole rule.
 5. `show_if_active(&view)` before the fork's classic panel, every frame
    while the menu is open — the `View` is a snapshot, each call refreshes
    the picture.
