@@ -610,7 +610,10 @@ pub(crate) fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)
     };
     // The background: the theme's gradient (its corners), see-through.
     {
-        let alpha = (255.0 * (1.0 - f32::from(v.see) / 100.0)).round() as u8;
+        // Never 0: `finish` reads alpha 0 as "GDI left it" and makes the
+        // pixel solid, which would turn a fully clear background opaque.
+        // 1/255 is see-through for all intents.
+        let alpha = ((255.0 * (1.0 - f32::from(v.see) / 100.0)).round() as u8).max(1);
         let (fw, fh) = ((w.max(2) - 1) as f32, (h.max(2) - 1) as f32);
         let [tl, tr, bl, br] = theme.background;
         let px = c.px();
