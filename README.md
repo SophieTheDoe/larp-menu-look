@@ -23,6 +23,9 @@ draws it — reorder or rename freely, the look follows.
 > (2) whether to customize the colours, and if so what the theme should
 > look like (brand colours, mood, a reference) before writing custom
 > `Theme` literals.
+>
+> **Theme examples:** see [Theme examples](#theme-examples) at the bottom —
+> screenshots of the three shipped presets.
 
 ## Contents
 
@@ -245,3 +248,21 @@ is a small `Words`/painter change per fork, not a patch-level one.
   (needs `larp_core::i18n::display_width`, separate fix), `mod painted`
   (F9 small panel), `overlay/perf.rs` changes, all locale/menu-structure
   changes.
+
+## Theme examples
+
+The three presets shipped in `theme.rs::THEMES` (`larpcity`, `graphite`,
+`midnight`), screenshotted in a fork (TableFlip). Click a picture for the
+full size.
+
+**Larpcity** — the default: plum gradient, pink accent.
+
+<a href="docs/theme-examples/plum.png"><img src="docs/theme-examples/plum.png" width="640"></a>
+
+**Graphite** — dark grey gradient, pink-red accent.
+
+<a href="docs/theme-examples/graphite.png"><img src="docs/theme-examples/graphite.png" width="640"></a>
+
+**Midnight** — navy gradient, ice-blue accent.
+
+<a href="docs/theme-examples/midnight.png"><img src="docs/theme-examples/midnight.png" width="640"></a>
