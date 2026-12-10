@@ -251,18 +251,18 @@ is a small `Words`/painter change per fork, not a patch-level one.
 
 ## Theme examples
 
-The three presets shipped in `theme.rs::THEMES` (`larpcity`, `graphite`,
-`midnight`), screenshotted in a fork (TableFlip). Click a picture for the
-full size.
+The shipped presets and a fork's own theme, screenshotted in TableFlip.
+Click a picture for the full size.
 
-**Larpcity** — the default: plum gradient, pink accent.
+**Plum** — a fork's custom theme (TableFlip's default): dark plum
+gradient, pink accent.
 
 <a href="docs/theme-examples/plum.png"><img src="docs/theme-examples/plum.png" width="640"></a>
 
-**Graphite** — dark grey gradient, pink-red accent.
+**Graphite** — `graphite` preset: dark grey gradient, pink-red accent.
 
 <a href="docs/theme-examples/graphite.png"><img src="docs/theme-examples/graphite.png" width="640"></a>
 
-**Midnight** — navy gradient, ice-blue accent.
+**Midnight** — `midnight` preset: navy gradient, ice-blue accent.
 
 <a href="docs/theme-examples/midnight.png"><img src="docs/theme-examples/midnight.png" width="640"></a>
