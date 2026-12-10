@@ -262,8 +262,8 @@ gradient, pink accent.
 
 **Graphite** — `graphite` preset: dark grey gradient, pink-red accent.
 
-<a href="docs/theme-examples/graphite.png"><img src="docs/theme-examples/graphite.png" width="640"></a>
+<a href="docs/theme-examples/theme-graphite.png"><img src="docs/theme-examples/theme-graphite.png" width="640"></a>
 
 **Midnight** — `midnight` preset: navy gradient, ice-blue accent.
 
-<a href="docs/theme-examples/midnight.png"><img src="docs/theme-examples/midnight.png" width="640"></a>
+<a href="docs/theme-examples/theme-midnight.png"><img src="docs/theme-examples/theme-midnight.png" width="640"></a>
