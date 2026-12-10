@@ -762,7 +762,8 @@ pub(crate) fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)
     }
 
     // The list: rows always 68 high (the list scrolls), a heading 68 high with 30 before it.
-    let (top, bottom): (f32, f32) = (171.0, 850.0);
+    // The foot is far enough below for ten rows plus the counter under them.
+    let (top, bottom): (f32, f32) = (171.0, 918.0);
     let mut ys: Vec<(f32, f32)> = Vec::with_capacity(v.lines.len());
     let mut y = top;
     for (i, l) in v.lines.iter().enumerate() {
@@ -883,7 +884,7 @@ pub(crate) fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)
     }
     // Where the row picked is in the list, under it at the left: "17 / 24".
     if counter.0 > 0 {
-        let (cf, cy) = ((BODY_FACE, geo.px(23.0), 400), geo.y(879.0));
+        let (cf, cy) = ((BODY_FACE, geo.px(23.0), 400), geo.y(947.0));
         let here = counter.0.to_string();
         let rest = format!("  /  {}", counter.1);
         c.text(geo.x(lx0), cy, &here, cf, theme.text);
