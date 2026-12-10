@@ -26,6 +26,8 @@ draws it — reorder or rename freely, the look follows.
 >
 > **Theme examples:** see [Theme examples](#theme-examples) at the bottom —
 > screenshots of the three shipped presets.
+>
+> **Changelog:** `CHANGELOG.md` tracks module changes per release.
 
 ## Contents
 
