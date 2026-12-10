@@ -252,8 +252,8 @@ is a small `Words`/painter change per fork, not a patch-level one.
 ## Theme examples
 
 The shipped presets and a fork's own theme, screenshotted in
-[TableFlip](https://github.com/SophieTheDoe/TableFlip) (SophieTheDoe's
-fork). Click a picture for the full size.
+[TableFlip](https://github.com/lewic03/TableFlip). Click a picture for
+the full size.
 
 **Plum** — a fork's custom theme (TableFlip's default): dark plum
 gradient, pink accent.
