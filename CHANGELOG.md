@@ -4,6 +4,16 @@ All notable changes to `menu_look` — the portable Larpcity/larp F10 menu
 look — are documented here. Fork implementers: entries under **Added**
 may need new wiring; **Fixed** entries need nothing.
 
+## [0.2.3] — 2026-12-11
+
+### Fixed
+
+- **Picked tab went transparent at high see-through** — the active
+  tab block was the only chrome drawn with `solid = false`, so `put`
+  tinted its RGB but never wrote alpha; it inherited the background's
+  alpha and vanished as `see` cleared. It now composites solid like
+  every other chrome piece — no visible change at the default `see`.
+
 ## [0.2.2] — 2026-12-11
 
 ### Fixed
