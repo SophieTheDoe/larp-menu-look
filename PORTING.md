@@ -85,6 +85,14 @@ itself stays untouched.
   own colours, write one `Theme` literal from *those* values (bg
   gradient, accent, selection band + `on_selection`, switch colours).
   Don't ship larpcity's plum look under a fork's name.
+- **Check every ink pair, not just selection.** The painter reuses
+  theme fields in pairs that must contrast: picked-row ink
+  (`on_selection` on `selection`), tab-chip box (`text`) vs letter
+  (`background[0]` — fixed in 0.2.1; older copies used `on_selection`,
+  which vanishes when it matches `text` on dark-selection themes),
+  foot-button outline (`text`) vs glyph (`on_selection`) on the dark
+  ground. A dark-selection theme makes `on_selection` light — audit
+  anywhere it lands on a light field.
 - **Selection contrast is the classic gotcha.** If the classic menu
   highlights rows with a *dark* band and light text, the theme's
   `selection`/`on_selection` pair must be dark+light — copying the

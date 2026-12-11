@@ -8,6 +8,13 @@ may need new wiring; **Fixed** entries need nothing.
 
 ### Fixed
 
+- **Tab turn-key chips invisible on dark-selection themes** — the Q/E
+  (LB/RB) chips drew `theme.text`'s box with `theme.on_selection`'s
+  letter; themes whose selection is dark (e.g. a classic-menu match)
+  have light `on_selection` ≈ light `text`, so the glyph vanished.
+  The letter now takes `theme.background[0]` — text vs background is
+  the pair every theme keeps contrasting. Light-selection themes see
+  no visible change (dark ink on the same light chip).
 - **Empty foot-button word still drew its key glyph** — `CONTROLS.md`
   documents "empty word hides the button", but the painter drew the
   key box anyway; forks without reset bindings got stray "F"/"SPACE"

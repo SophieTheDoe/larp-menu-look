@@ -761,7 +761,7 @@ pub(crate) fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)
             1.0,
             true,
         );
-        c.text(kx - kw / 2.0, tmid, kname, kf, theme.on_selection);
+        c.text(kx - kw / 2.0, tmid, kname, kf, theme.background[0]);
     }
 
     // The list: rows always 68 high (the list scrolls), a heading 68 high with 30 before it.
