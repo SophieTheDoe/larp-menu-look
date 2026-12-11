@@ -22,6 +22,22 @@ itself stays untouched.
     tab, not try to preserve a relative offset;
   - guard `total == 0` before any `% total` — an all-filtered page
     panics otherwise.
+- **Section grouping can reorder rows vs the list.** The natural way
+  to build a tab — bucket rows into sections by first-appearance —
+  pulls a repeated section's later rows ahead of an earlier section's
+  (list order A→sec1, B→sec2, C→sec1 flattens as A,C,B). Any cursor→
+  `picked` math that counts "same-group rows before the cursor in list
+  order" then highlights the wrong row, and UP/DOWN ordered by the list
+  makes the highlight appear to jump. Fix both sides: compute `picked`
+  as the row's *flattened spec position* (sections in first-appearance
+  order, rows in list order within each), and order the UP/DOWN member
+  list by that same position — see `spec_index` in vodka's `menu.rs`.
+- **LEFT/RIGHT wrap at the ends.** Stepping wraps through
+  `default` + choices per `CONTROLS.md`, so LEFT on the first value
+  jumps to the last (looks like a big increase) and on a two-value row
+  LEFT and RIGHT do the same thing (toggle). That's the contract, not
+  a direction bug — but combined with a wrong `picked` it reads as
+  "both buttons increase".
 - **`ensure_look_rows` targets by name.** It finds the tab whose name
   equals `"display"` (ASCII case-insensitive) and falls back to the
   *last* tab — so a fork whose first tab isn't named Display gets the

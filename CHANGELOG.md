@@ -4,6 +4,17 @@ All notable changes to `menu_look` — the portable Larpcity/larp F10 menu
 look — are documented here. Fork implementers: entries under **Added**
 may need new wiring; **Fixed** entries need nothing.
 
+## [0.2.2] — 2026-12-11
+
+### Fixed
+
+- **Tab strip dissolved at high see-through** — inactive tab blocks
+  always drew at 0.16 alpha; over a cleared (`see` ≈ 100) background
+  they all but vanished into the game, leaving floating letters.
+  Inactive-tab alpha now scales with `see` (0.16 → ~0.85), so the
+  strip stays readable while the ground stays see-through. No visible
+  change at the default `see`.
+
 ## [0.2.1] — 2026-12-11
 
 ### Fixed
