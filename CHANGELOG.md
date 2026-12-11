@@ -4,6 +4,28 @@ All notable changes to `menu_look` — the portable Larpcity/larp F10 menu
 look — are documented here. Fork implementers: entries under **Added**
 may need new wiring; **Fixed** entries need nothing.
 
+## [0.2.1] — 2026-12-11
+
+### Fixed
+
+- **Empty foot-button word still drew its key glyph** — `CONTROLS.md`
+  documents "empty word hides the button", but the painter drew the
+  key box anyway; forks without reset bindings got stray "F"/"SPACE"
+  (or Y/X ring) buttons with no word. Empty words are now skipped.
+
+### Added
+
+- **`PORTING.md`** — edge cases and pitfalls collected from real fork
+  ports: cursor/`picked` index spaces, splitting one classic page into
+  painted tabs, `ensure_look_rows` tab/section name targeting,
+  theme-count-dependent look rows, env-fixed/hidden/locked row
+  semantics, chooser index spaces, switch-vs-choice while editing,
+  rebind listening state, resolution-aware value annotation (row value,
+  every chooser entry incl. `default`, help note), theme colours matched
+  to the fork's classic palette, honest foot buttons and glyph limits,
+  `pad` last-device tracking, `menu_style.ini` placement, overlay splice
+  pieces for diverged `overlay.rs`, blend fallback, paint cost, fonts.
+
 ## [0.2.0] — 2026-12-09
 
 ### Added

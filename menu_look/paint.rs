@@ -1003,6 +1003,9 @@ pub(crate) fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)
     let foot_px = geo.px(30.0);
     let mut right = geo.x(1884.0);
     for (word, key) in v.words.buttons.iter().rev() {
+        if word.is_empty() {
+            continue;
+        }
         right = foot_button(
             &mut c, geo, theme, right, foot_mid, word, *key, v.pad, foot_px,
         );

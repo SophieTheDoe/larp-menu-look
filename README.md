@@ -38,6 +38,7 @@ draws it — reorder or rename freely, the look follows.
 | `overlay/panels.rs` | `crates/larp-gpu/src/overlay/panels.rs` (new file) | Corner-placement + panel-style settings the patched overlay references (`panels::place`). Self-contained. |
 | `overlay-before.rs` | reference only | larp's `overlay.rs` at the commit before the look — the patch's pre-image, for manual splicing. |
 | `glue-example.rs` | reference only | Skeleton showing how a fork builds a `View` and wires the toggle. |
+| `PORTING.md` | reference only | Edge cases and pitfalls from real ports (cursor index spaces, tab splits, look-row targeting, foot buttons, see-through fallback, ...). |
 
 ## The fork edits (small, on purpose)
 
@@ -241,6 +242,8 @@ is a small `Words`/painter change per fork, not a patch-level one.
    F10 → tabs across the top, rows with switches/choices, help pane on the
    right, foot buttons. `see` slider gives see-through only where the blend
    pass compiled (check log for "overlay: no blend pass" warnings).
+   `PORTING.md` lists the edge cases real forks hit — read it before
+   wiring input or splitting pages into tabs.
 
 ## Verified against
 

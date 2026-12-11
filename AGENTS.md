@@ -92,6 +92,11 @@ Do not decide either silently — they change what the fork's users see.
 
 ## Common pitfalls
 
+- **Read `PORTING.md` before wiring** — it collects the edge cases real
+  ports hit (cursor index spaces, splitting one classic page into tabs,
+  `ensure_look_rows` name targeting, built-in row counts, foot-button
+  honesty, the blend fallback, paint cost).
+
 - **Do not draw both looks at once** — they share the overlay's single
   middle slot; `show_if_active` returning false means show the classic
   panel, never both.
